@@ -43,8 +43,8 @@ export const PlanUpgradeModal: React.FC<PlanUpgradeModalProps> = ({
     if (processing) return;
     setProcessing(true);
 
-    const planName = plan === 'starter' ? 'ZellonAI Starter Plan' : 'ZellonAI Growth Plan';
-    const amountStr = plan === 'starter' ? '₹99' : '₹499';
+    const planName = plan === 'starter' ? 'Starter (₹99)' : 'Growth (₹499)';
+    const amountStr = plan === 'starter' ? '₹99 / month' : '₹499 / month';
 
     await initiateRazorpayPayment({
       planId: plan,
@@ -60,6 +60,8 @@ export const PlanUpgradeModal: React.FC<PlanUpgradeModalProps> = ({
             await updateBusiness({
               id: currentBusiness.id,
               plan,
+              status: 'active',
+              subscriptionId,
             });
             updateCurrentBusiness({
               plan,
@@ -276,7 +278,7 @@ export const PlanUpgradeModal: React.FC<PlanUpgradeModalProps> = ({
                   <div className="w-5 h-5 rounded-md bg-blue-600 text-white flex items-center justify-center shrink-0">
                     <Check className="w-3.5 h-3.5" />
                   </div>
-                  <span>Instant SMS & Email Alerts</span>
+                  <span>Instant 1–3★ Low-Rating Email Alerts</span>
                 </div>
                 <div className="flex items-center gap-2.5">
                   <div className="w-5 h-5 rounded-md bg-blue-600 text-white flex items-center justify-center shrink-0">

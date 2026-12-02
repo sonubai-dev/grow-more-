@@ -588,6 +588,7 @@ export async function createBusinessProfile(input: CreateBusinessInput): Promise
  * Strictly verifies ownership so user A cannot mutate user B's profile.
  */
 export interface UpdateBusinessInput {
+  id?: string;
   businessName?: string;
   ownerName?: string;
   phone?: string;
@@ -604,6 +605,9 @@ export interface UpdateBusinessInput {
   thresholdRatingForGoogle?: number;
   logoFile?: File | null;
   logoUrl?: string;
+  plan?: 'starter' | 'growth' | 'enterprise';
+  status?: 'active' | 'trial' | 'suspended';
+  subscriptionId?: string;
 }
 
 export async function updateBusinessProfile(
@@ -650,7 +654,11 @@ export async function updateBusinessProfile(
     finalLogoUrl = await uploadBusinessLogo(ownerId, updates.logoFile);
   }
 
-  const payload: Partial<FirestoreBusinessData> = {
+  const payload: Partial<FirestoreBusinessData> & {
+    plan?: 'starter' | 'growth' | 'enterprise';
+    status?: 'active' | 'trial' | 'suspended';
+    subscriptionId?: string;
+  } = {
     updatedAt: new Date().toISOString(),
   };
 
@@ -672,6 +680,9 @@ export async function updateBusinessProfile(
     payload.thresholdRatingForGoogle = t >= 1 && t <= 5 ? t : 4;
   }
   if (finalLogoUrl !== undefined) payload.logoUrl = finalLogoUrl;
+  if (updates.plan !== undefined) payload.plan = updates.plan;
+  if (updates.status !== undefined) payload.status = updates.status;
+  if (updates.subscriptionId !== undefined) payload.subscriptionId = updates.subscriptionId;
 
   if (db) {
     const docPath = `businesses/${businessId}`;

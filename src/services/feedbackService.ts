@@ -19,8 +19,12 @@ import {
   submitFeedbackToSupabase,
   recordGoogleClickInSupabase,
   getFeedbackByBusinessFromSupabase,
+  getBusinessByIdFromSupabase,
 } from './supabaseService';
+import { mapDocToBusiness } from './businessService';
+import { hasLowRatingEmailAlerts } from '../lib/trialHelper';
 import {
+  Business,
   FeedbackItem,
   FeedbackSubmissionInput,
   FeedbackStatus,
@@ -443,9 +447,34 @@ export async function submitFeedback(input: FeedbackSubmissionInput): Promise<Fe
 
   let generatedId = `fb_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
 
+  // Resolve authoritative business profile (plan, status, owner email) once for both submission & alert gating
+  let resolvedBusiness: Business | null = null;
+  try {
+    if (isSupabaseConfigured) {
+      resolvedBusiness = await getBusinessByIdFromSupabase(input.businessId.trim());
+    }
+    if (!resolvedBusiness && db) {
+      const bDoc = await getDoc(doc(db, 'businesses', input.businessId.trim()));
+      if (bDoc.exists()) {
+        resolvedBusiness = mapDocToBusiness(bDoc.id, bDoc.data());
+      }
+    }
+    if (!resolvedBusiness && typeof localStorage !== 'undefined') {
+      const localBiz = localStorage.getItem('reviewflow_auth_biz');
+      if (localBiz) {
+        const parsed = JSON.parse(localBiz);
+        if (parsed && parsed.id === input.businessId.trim()) {
+          resolvedBusiness = mapDocToBusiness(parsed.id, parsed);
+        }
+      }
+    }
+  } catch (bizErr) {
+    console.warn('[FeedbackService] Could not resolve business record:', bizErr);
+  }
+
   if (isSupabaseConfigured) {
     try {
-      const sbFeedback = await submitFeedbackToSupabase(input);
+      const sbFeedback = await submitFeedbackToSupabase(input, resolvedBusiness);
       generatedId = sbFeedback.id;
     } catch (err) {
       console.warn('Supabase feedback submission error:', err);
@@ -477,49 +506,27 @@ export async function submitFeedback(input: FeedbackSubmissionInput): Promise<Fe
   // Update aggregated statistics asynchronously
   updateAggregatedStatsOnFeedback(input.businessId, createdItem.rating, input.ownerId, nowIso).catch(console.warn);
 
-  // Trigger instant negative review alert email if rating <= 3
-  if (validatedRating <= 3) {
-    (async () => {
-      try {
-        let recipientEmail = '';
-        let businessName = '';
+  // Single authoritative low-rating alert dispatch (strictly gated to active Growth ₹499 / Enterprise plans)
+  if (validatedRating <= 3 && hasLowRatingEmailAlerts(resolvedBusiness)) {
+    const recipientEmail = resolvedBusiness?.contactEmail || resolvedBusiness?.email || '';
+    const businessName = resolvedBusiness?.businessName || resolvedBusiness?.name || 'Your Business';
 
-        if (db && input.businessId) {
-          const bDoc = await getDoc(doc(db, 'businesses', input.businessId));
-          if (bDoc.exists()) {
-            const bData = bDoc.data();
-            recipientEmail = bData.email || '';
-            businessName = bData.businessName || bData.name || '';
-          }
-        }
-
-        if (!recipientEmail && typeof localStorage !== 'undefined') {
-          const localBiz = localStorage.getItem('reviewflow_auth_biz');
-          if (localBiz) {
-            try {
-              const parsed = JSON.parse(localBiz);
-              recipientEmail = parsed.email || '';
-              businessName = businessName || parsed.businessName || parsed.name || '';
-            } catch {}
-          }
-        }
-
-        if (recipientEmail) {
-          await sendNegativeReviewAlert({
-            to: recipientEmail,
-            businessName: businessName || 'Your Business',
-            customerName: cleanCustomerName,
-            customerEmail: cleanEmail,
-            customerPhone: cleanPhone,
-            rating: validatedRating,
-            comment: cleanComment,
-            businessId: input.businessId,
-          });
-        }
-      } catch (emailErr) {
+    if (recipientEmail) {
+      sendNegativeReviewAlert({
+        to: recipientEmail,
+        businessName,
+        customerName: cleanCustomerName,
+        customerEmail: cleanEmail,
+        customerPhone: cleanPhone,
+        rating: validatedRating,
+        comment: cleanComment,
+        businessId: input.businessId,
+        plan: resolvedBusiness?.plan,
+        status: resolvedBusiness?.status,
+      }).catch((emailErr) => {
         console.warn('[FeedbackService] Error dispatching negative review alert email:', emailErr);
-      }
-    })().catch(console.warn);
+      });
+    }
   }
 
   return createdItem;

@@ -115,7 +115,7 @@ export const LandingPage: React.FC = () => {
         'Custom Review Link (/r/your-name)',
         'Printable QR Code Generator',
         'Smart Feedback Routing',
-        'Email Alerts on Negative Feedback',
+        'Private Dashboard Feedback Inbox',
         'Standard Analytics Dashboard',
       ],
       popular: false,
@@ -129,7 +129,7 @@ export const LandingPage: React.FC = () => {
       features: [
         'Up to 3 Business Locations',
         'Automated Google Review Redirect',
-        'Instant SMS & Email Alerts',
+        'Instant 1–3★ Negative Review Email Alerts',
         'Custom Branding & Color Customizer',
         'In-depth Conversion Analytics',
         'Team Member Access (5 seats)',

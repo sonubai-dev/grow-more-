@@ -97,7 +97,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             try {
               const resendApiKey = process.env.RESEND_API_KEY;
               const fromEmail = process.env.RESEND_FROM_EMAIL || 'ZellonAI <onboarding@resend.dev>';
-              const planDisplay = plan === 'starter' ? '₹99 Starter Plan' : (plan === 'enterprise' ? 'Enterprise Plan' : '₹499 Growth Plan');
+              const planDisplay = plan === 'starter' ? 'Starter (₹99)' : (plan === 'enterprise' ? 'Enterprise Plan' : 'Growth (₹499)');
               const amountDisplay = plan === 'starter' ? '₹99 / month' : (plan === 'enterprise' ? 'Custom' : '₹499 / month');
 
               await fetch('https://api.resend.com/emails', {

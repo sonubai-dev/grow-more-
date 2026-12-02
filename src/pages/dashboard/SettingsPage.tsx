@@ -28,10 +28,10 @@ import {
   sendEnterpriseLeadEmail,
 } from '../../services/emailService';
 import { initiateRazorpayPayment } from '../../services/razorpayService';
-import { calculateTrialStatus } from '../../lib/trialHelper';
+import { calculateTrialStatus, hasLowRatingEmailAlerts } from '../../lib/trialHelper';
 
 export const SettingsPage: React.FC = () => {
-  const { currentBusiness, user, updateBusiness } = useAuth();
+  const { currentBusiness, user, updateBusiness, updateCurrentBusiness } = useAuth();
   const { addToast } = useToast();
 
   const [emailAlerts, setEmailAlerts] = useState(true);
@@ -57,12 +57,13 @@ export const SettingsPage: React.FC = () => {
   }, [currentBusiness?.plan]);
 
   const planDetails = {
-    starter: { name: 'ZellonAI Starter', price: '₹99 / month', locations: '1 Location' },
-    growth: { name: 'ZellonAI Growth', price: '₹499 / month', locations: 'Up to 3 Locations' },
-    enterprise: { name: 'ZellonAI Enterprise', price: 'Custom (Coming Soon)', locations: 'Unlimited Locations' },
+    starter: { name: 'Starter (₹99)', price: '₹99 / month', locations: '1 Location' },
+    growth: { name: 'Growth (₹499)', price: '₹499 / month', locations: 'Up to 3 Locations' },
+    enterprise: { name: 'Enterprise Plan', price: 'Custom (Coming Soon)', locations: 'Unlimited Locations' },
   };
 
   const trialStatus = calculateTrialStatus(currentBusiness);
+  const canUseNegativeEmailAlerts = hasLowRatingEmailAlerts(currentBusiness);
 
   const [teamMembers, setTeamMembers] = useState([
     { 
@@ -76,6 +77,16 @@ export const SettingsPage: React.FC = () => {
   const [testingEmail, setTestingEmail] = useState(false);
 
   const handleTestEmail = async () => {
+    if (!canUseNegativeEmailAlerts) {
+      addToast(
+        'info',
+        '1–3★ low-rating email alerts are disabled on Starter (₹99) and trial accounts. Upgrade to Growth (₹499) to enable email alerts.',
+        'Growth (₹499) Feature'
+      );
+      setPlanModalOpen(true);
+      return;
+    }
+
     const targetEmail = currentBusiness?.email || 'delivered@resend.dev';
     setTestingEmail(true);
     try {
@@ -88,6 +99,8 @@ export const SettingsPage: React.FC = () => {
         rating: 2,
         comment: 'This is a test negative review alert to verify your Resend email integration is working!',
         businessId: currentBusiness?.id,
+        plan: currentBusiness?.plan,
+        status: currentBusiness?.status,
       });
 
       if (res.success) {
@@ -157,19 +170,29 @@ export const SettingsPage: React.FC = () => {
         setProcessingPayment(false);
         try {
           if (currentBusiness?.id) {
-            await updateBusiness({ id: currentBusiness.id, plan });
+            await updateBusiness({
+              id: currentBusiness.id,
+              plan,
+              status: 'active',
+              subscriptionId,
+            });
+            updateCurrentBusiness({
+              plan,
+              status: 'active',
+              subscriptionId,
+            });
           }
           setCurrentPlan(plan);
           addToast(
             'success',
-            `Subscription setup complete with 14-day Free Trial! (Sub ID: ${subscriptionId})`,
+            `Successfully activated ${planDetails[plan].name}! (Sub ID: ${subscriptionId})`,
             'Subscription Updated'
           );
           sendSubscriptionSuccessEmail({
             to: currentBusiness?.email || user?.email || '',
             ownerName: currentBusiness?.ownerName || user?.name || '',
             planName: planDetails[plan].name,
-            amount: plan === 'starter' ? '₹99' : '₹499',
+            amount: plan === 'starter' ? '₹99 / month' : '₹499 / month',
             paymentId,
             subscriptionId,
             businessName: currentBusiness?.businessName || currentBusiness?.name,
@@ -185,7 +208,7 @@ export const SettingsPage: React.FC = () => {
           to: currentBusiness?.email || user?.email || '',
           ownerName: currentBusiness?.ownerName || user?.name || '',
           planName: planDetails[plan].name,
-          amount: plan === 'starter' ? '₹99' : '₹499',
+          amount: plan === 'starter' ? '₹99 / month' : '₹499 / month',
           reason: errorMsg,
           businessName: currentBusiness?.businessName || currentBusiness?.name,
         }).catch(console.warn);
@@ -234,16 +257,32 @@ export const SettingsPage: React.FC = () => {
           </div>
 
           <div className="space-y-4">
-            <label className="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition-colors">
+            <label
+              className={`flex items-start gap-3 p-3.5 rounded-xl border transition-colors ${
+                canUseNegativeEmailAlerts
+                  ? 'border-slate-200 hover:bg-slate-50 cursor-pointer'
+                  : 'border-slate-200 bg-slate-50/70 opacity-85 cursor-not-allowed'
+              }`}
+            >
               <input
                 type="checkbox"
-                checked={emailAlerts}
+                checked={canUseNegativeEmailAlerts && emailAlerts}
+                disabled={!canUseNegativeEmailAlerts}
                 onChange={(e) => setEmailAlerts(e.target.checked)}
-                className="mt-1 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                className="mt-1 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 disabled:opacity-50"
               />
-              <div className="text-sm">
-                <span className="font-bold text-slate-900 block">Instant Email on Negative (1–3 Stars) Feedback</span>
-                <span className="text-xs text-slate-500">Sends the customer comment and contact information immediately to your inbox.</span>
+              <div className="text-sm flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-bold text-slate-900">Instant Email on Negative (1–3 Stars) Feedback</span>
+                  {!canUseNegativeEmailAlerts && (
+                    <Badge variant="warning" size="sm">Growth (₹499) Plan</Badge>
+                  )}
+                </div>
+                <span className="text-xs text-slate-500 block mt-0.5">
+                  {canUseNegativeEmailAlerts
+                    ? 'Sends the customer comment and contact information immediately to your inbox.'
+                    : 'Starter (₹99) includes Welcome & Payment Confirmation emails and private dashboard inbox. Upgrade to Growth (₹499) for instant 1–3★ low-rating email alerts.'}
+                </span>
               </div>
             </label>
 
@@ -286,16 +325,28 @@ export const SettingsPage: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              loading={testingEmail}
-              onClick={handleTestEmail}
-              leftIcon={<Mail className="w-4 h-4" />}
-            >
-              Send Test Alert Email (Resend)
-            </Button>
+            {canUseNegativeEmailAlerts ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                loading={testingEmail}
+                onClick={handleTestEmail}
+                leftIcon={<Mail className="w-4 h-4" />}
+              >
+                Send Test Alert Email (Resend)
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setPlanModalOpen(true)}
+                leftIcon={<Sparkles className="w-4 h-4 text-indigo-600" />}
+              >
+                Upgrade to Growth (₹499) for Email Alerts
+              </Button>
+            )}
             <Button type="submit" variant="primary" size="sm" leftIcon={<Save className="w-4 h-4" />}>
               Save Notification Preferences
             </Button>
@@ -409,13 +460,13 @@ export const SettingsPage: React.FC = () => {
               id: 'starter' as const,
               name: 'Starter',
               price: '₹99',
-              desc: '1 Business Location, standard review routing & QR generator.',
+              desc: '1 Business Location, standard review routing, QR generator & private dashboard inbox.',
             },
             {
               id: 'growth' as const,
               name: 'Growth (Recommended)',
               price: '₹499',
-              desc: 'Up to 3 Locations, instant SMS/Email alerts & custom branding.',
+              desc: 'Up to 3 Locations, instant 1–3★ low-rating email alerts & custom branding.',
             },
             {
               id: 'enterprise' as const,

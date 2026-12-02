@@ -13,6 +13,8 @@
  * 8. Enterprise Plan Inquiries (sendEnterpriseLeadEmail)
  */
 
+import { formatEmailPlanLabel, isGrowthOrHigherPlan } from '../lib/trialHelper';
+
 export interface SendEmailPayload {
   to: string | string[];
   subject: string;
@@ -81,6 +83,8 @@ export interface NegativeReviewAlertParams {
   rating: number;
   comment?: string;
   businessId?: string;
+  plan?: string;
+  status?: string;
 }
 
 export interface MarketingUpdateParams {
@@ -104,7 +108,9 @@ export interface EnterpriseLeadParams {
  * Helper to get admin emails list for CC/notification
  */
 export function getAdminEmails(): string[] {
-  const adminStr = import.meta.env.VITE_ADMIN_EMAILS || 'admin@zellonai.online,ssdd747346@gmail.com';
+  const adminStr =
+    (typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_ADMIN_EMAILS) ||
+    'admin@zellonai.online,ssdd747346@gmail.com';
   return adminStr
     .split(',')
     .map((e: string) => e.trim().toLowerCase())
@@ -207,7 +213,7 @@ export async function sendWelcomeEmail(params: WelcomeEmailParams): Promise<{ su
               <div style="font-weight: 700; margin-bottom: 12px; color: #0f172a; font-size: 15px;">How ZellonAI Protects & Boosts Your Rating:</div>
               <div class="step"><strong>1. Share your link:</strong> Display your QR code stand or send your review link via WhatsApp or SMS to happy customers.</div>
               <div class="step"><strong>2. 5-Star Boost:</strong> Happy customers (4-5★) are directed directly to your official Google Reviews page.</div>
-              <div class="step"><strong>3. Private Interception:</strong> Unhappy ratings (1-3★) are privately routed to your dashboard and emailed instantly to you so you can resolve them.</div>
+              <div class="step"><strong>3. Private Interception:</strong> Unhappy ratings (1-3★) are privately routed to your dashboard inbox so you can resolve them before they affect your public rating.</div>
             </div>
 
             <div class="btn-container">
@@ -236,8 +242,9 @@ export async function sendWelcomeEmail(params: WelcomeEmailParams): Promise<{ su
 export async function sendSubscriptionStartedEmail(params: SubscriptionStartedParams): Promise<{ success: boolean; id?: string; error?: string }> {
   const origin = getAppOrigin();
   const dashboardUrl = `${origin}/dashboard`;
-  const plan = params.planName || '₹99 Starter Plan';
-  const amount = params.amount || '₹99 / month';
+  const plan = formatEmailPlanLabel(params.planName);
+  const isGrowthOrHigher = isGrowthOrHigherPlan(params.planName);
+  const amount = params.amount || (isGrowthOrHigher ? (plan.includes('Enterprise') ? 'Custom' : '₹499 / month') : '₹99 / month');
 
   const html = `
     <!DOCTYPE html>
@@ -268,22 +275,25 @@ export async function sendSubscriptionStartedEmail(params: SubscriptionStartedPa
         <div class="container">
           <div class="header">
             <h1>🎉 Subscription Started!</h1>
-            <p>Your ZellonAI Premium Review Protection is Now Active</p>
+            <p>Your ${plan} Review Protection is Now Active</p>
           </div>
           <div class="body">
             <div class="greeting">Hi ${params.ownerName || 'there'},</div>
             <div class="message">
-              Great news! Your subscription for <strong>${params.businessName || 'your business'}</strong> has officially started. You now have full access to our automated review filtering and reputation management features.
+              Great news! Your subscription for <strong>${params.businessName || 'your business'}</strong> has officially started on <strong>${plan}</strong>. You now have full access to your plan's review routing and reputation management features.
             </div>
 
             <div class="plan-box">
               <div class="plan-title">${plan}</div>
               <div class="plan-price">Billing: ${amount}</div>
               <ul class="features">
-                <li>✅ <strong>1 to 3 Star Interception:</strong> Negative feedback is trapped privately.</li>
+                <li>✅ <strong>1 to 3 Star Interception:</strong> Negative feedback is routed privately to your dashboard.</li>
                 <li>✅ <strong>5-Star Google Acceleration:</strong> Direct Google review rerouting.</li>
-                <li>✅ <strong>Instant Email Alerts:</strong> Immediate notification via Resend on every low rating.</li>
-                <li>✅ <strong>Multi-Location & QR Stand Support:</strong> Unlimited customer scans.</li>
+                ${isGrowthOrHigher
+                  ? `<li>✅ <strong>Instant 1–3★ Email Alerts:</strong> Immediate notification via email on every low rating.</li>
+                     <li>✅ <strong>Multi-Location & QR Stand Support:</strong> Up to 3 locations with unlimited customer scans.</li>`
+                  : `<li>✅ <strong>Single Location & QR Stand Support:</strong> 1 location with unlimited customer scans.</li>`
+                }
               </ul>
             </div>
 
@@ -354,7 +364,7 @@ export async function sendTrialExpiredEmail(params: TrialExpiredEmailParams): Pr
             <div class="alert-box">
               <div class="alert-title">Starter Plan — ₹99 / month</div>
               <p style="margin: 0; font-size: 14px; color: #c2410c;">
-                Continue with full 1-to-3 star shielding, 5-star Google review acceleration, QR stand support, and instant alerts.
+                Continue with 1-to-3 star private feedback shielding, 5-star Google review acceleration, and QR stand support.
               </p>
             </div>
 
@@ -467,6 +477,8 @@ export async function sendSubscriptionReminderEmail(params: SubscriptionReminder
 export async function sendSubscriptionSuccessEmail(params: SubscriptionSuccessParams): Promise<{ success: boolean; id?: string; error?: string }> {
   const origin = getAppOrigin();
   const dashboardUrl = `${origin}/dashboard`;
+  const displayPlanName = formatEmailPlanLabel(params.planName);
+  const displayAmount = params.amount || (isGrowthOrHigherPlan(params.planName) ? (displayPlanName.includes('Enterprise') ? 'Custom' : '₹499 / month') : '₹99 / month');
 
   const html = `
     <!DOCTYPE html>
@@ -501,17 +513,22 @@ export async function sendSubscriptionSuccessEmail(params: SubscriptionSuccessPa
           <div class="body">
             <div class="greeting">Hi ${params.ownerName || 'there'},</div>
             <div class="message">
-              Your subscription payment was completed successfully! Your account is active on the <strong>${params.planName}</strong>.
+              Your subscription payment was completed successfully! Your account is active on the <strong>${displayPlanName}</strong>.
             </div>
 
             <div class="receipt">
+              ${params.businessName ? `
+              <div class="detail-row">
+                <span class="detail-label">Business:</span>
+                <span class="detail-value">${params.businessName}</span>
+              </div>` : ''}
               <div class="detail-row">
                 <span class="detail-label">Plan Name:</span>
-                <span class="detail-value">${params.planName}</span>
+                <span class="detail-value">${displayPlanName}</span>
               </div>
               <div class="detail-row">
                 <span class="detail-label">Amount Paid:</span>
-                <span class="detail-value">${params.amount}</span>
+                <span class="detail-value">${displayAmount}</span>
               </div>
               ${params.paymentId ? `
               <div class="detail-row">
@@ -547,7 +564,7 @@ export async function sendSubscriptionSuccessEmail(params: SubscriptionSuccessPa
 
   return sendEmail({
     to: allRecipients,
-    subject: `🎉 Payment Confirmed: ${params.planName} is Active!`,
+    subject: `🎉 Payment Confirmed: ${displayPlanName} is Active!`,
     html,
   });
 }
@@ -592,7 +609,7 @@ export async function sendSubscriptionFailedEmail(params: SubscriptionFailedPara
           <div class="body">
             <div class="greeting">Hi ${params.ownerName || 'there'},</div>
             <div class="message">
-              We were unable to process your payment for <strong>${params.planName}</strong> (${params.amount}). To prevent any interruption to your Google review routing and negative review alerts, please update your payment method.
+              We were unable to process your payment for <strong>${formatEmailPlanLabel(params.planName)}</strong> (${params.amount}). To prevent any interruption to your Google review routing and private feedback shielding, please update your payment method.
             </div>
 
             <div class="alert-box">
@@ -634,12 +651,21 @@ export async function sendSubscriptionFailedEmail(params: SubscriptionFailedPara
 }
 
 // ==========================================
-// 6. LOW RATING INTERCEPTION ALERT (1-3 STARS)
+// 6. LOW RATING INTERCEPTION ALERT (1-3 STARS — GROWTH ₹499+ ONLY)
 // ==========================================
 export async function sendNegativeReviewAlert(params: NegativeReviewAlertParams): Promise<{ success: boolean; id?: string; error?: string }> {
+  const statusLower = String(params.status || '').toLowerCase();
+  if (!isGrowthOrHigherPlan(params.plan) || ['trial', 'suspended', 'cancelled', 'paused'].includes(statusLower)) {
+    return {
+      success: false,
+      error: 'Low rating email alerts are only enabled for active Growth (₹499) or Enterprise plans.',
+    };
+  }
+
   const origin = getAppOrigin();
   const feedbackDashboardUrl = `${origin}/dashboard/feedback`;
   const starIcons = '⭐'.repeat(Math.max(1, Math.min(5, params.rating)));
+  const planLabel = formatEmailPlanLabel(params.plan);
 
   const html = `
     <!DOCTYPE html>
@@ -676,7 +702,7 @@ export async function sendNegativeReviewAlert(params: NegativeReviewAlertParams)
             <p>ZellonAI protected your public Google rating by keeping this private.</p>
           </div>
           <div class="body">
-            <span class="alert-badge">Intercepted Rating (1-3★)</span>
+            <span class="alert-badge">Intercepted Rating (1-3★) • ${planLabel}</span>
             <div style="font-size: 16px; color: #334155; margin-bottom: 18px;">
               A customer left a <strong>${params.rating}-Star</strong> review for <strong>${params.businessName}</strong>. This was <em>not</em> posted to Google Reviews.
             </div>
@@ -725,11 +751,11 @@ export async function sendNegativeReviewAlert(params: NegativeReviewAlertParams)
 
   // Inform both business owner and admin
   const adminEmails = getAdminEmails();
-  const allRecipients = Array.from(new Set([params.to, ...adminEmails]));
+  const allRecipients = Array.from(new Set([params.to, ...adminEmails].filter(Boolean)));
 
   return sendEmail({
     to: allRecipients,
-    subject: `⚠️ [499 Premium Plan] Low Rating Alert (${params.rating}★) Intercepted for ${params.businessName}`,
+    subject: `⚠️ [${planLabel}] Low Rating Alert (${params.rating}★) Intercepted for ${params.businessName}`,
     html,
   });
 }

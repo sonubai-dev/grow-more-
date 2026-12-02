@@ -68,13 +68,13 @@ const LOCAL_STORAGE_BIZ_KEY = 'reviewflow_auth_biz';
 function normalizeBusinessPlan(biz: Business): Business {
   if (!biz) return biz;
   const isTrial = biz.status === 'trial';
-  let plan = biz.plan;
+  let plan = biz.plan as string | undefined;
   if (plan === 'premium_499') {
     plan = isTrial ? 'starter' : 'growth';
   }
   return {
     ...biz,
-    plan: plan || 'starter',
+    plan: (plan || 'starter') as Business['plan'],
     status: isTrial ? 'trial' : (biz.status || 'active'),
   };
 }
@@ -477,11 +477,13 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     } else {
       updated = await updateBusinessProfile(currentBusiness.id, user.id, updates);
     }
-    setCurrentBusiness(updated);
+    const normalizedUpdated = normalizeBusinessPlan(updated);
+    setCurrentBusiness(normalizedUpdated);
+    setUserBusinesses((prev) => prev.map((b) => (b.id === normalizedUpdated.id ? normalizedUpdated : b)));
     try {
-      localStorage.setItem(LOCAL_STORAGE_BIZ_KEY, JSON.stringify(updated));
+      localStorage.setItem(LOCAL_STORAGE_BIZ_KEY, JSON.stringify(normalizedUpdated));
     } catch {}
-    return updated;
+    return normalizedUpdated;
   };
 
   const refreshBusiness = async (): Promise<Business | null> => {
@@ -493,8 +495,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const updateCurrentBusiness = (updated: Partial<Business>) => {
     if (currentBusiness) {
+      const targetId = currentBusiness.id;
       setCurrentBusiness((prev) => {
-        const next = prev ? { ...prev, ...updated } : null;
+        const next = prev ? normalizeBusinessPlan({ ...prev, ...updated }) : null;
         if (next) {
           try {
             localStorage.setItem(LOCAL_STORAGE_BIZ_KEY, JSON.stringify(next));
@@ -502,6 +505,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         }
         return next;
       });
+      setUserBusinesses((prev) =>
+        prev.map((b) => (b.id === targetId ? normalizeBusinessPlan({ ...b, ...updated }) : b))
+      );
     }
   };
 

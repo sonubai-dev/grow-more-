@@ -1,6 +1,5 @@
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { Business, FeedbackItem, FeedbackSubmissionInput, PlatformSettings } from '../types';
-import { sendNegativeReviewAlert } from './emailService';
 
 export interface CreateBusinessInput {
   ownerId: string;
@@ -42,7 +41,9 @@ export function mapSupabaseBusiness(row: any): Business {
     thresholdRatingForGoogle: row.threshold_rating_for_google ?? 5,
     isActive: row.is_active ?? true,
     plan: (() => {
-      if (row.plan === 'premium_499') return 'growth';
+      if (row.plan === 'premium_499') {
+        return row.status === 'trial' ? 'starter' : 'growth';
+      }
       return (row.plan || 'starter');
     })() as any,
     status: (row.status === 'trial' ? 'trial' : (row.status || 'active')) as any,
@@ -82,6 +83,22 @@ export async function getBusinessBySlugFromSupabase(slug: string): Promise<Busin
 
   if (error || !data) {
     if (error) console.warn('[Supabase] Error getting business by slug:', error);
+    return null;
+  }
+  return mapSupabaseBusiness(data);
+}
+
+// 1B. Fetch Business by ID
+export async function getBusinessByIdFromSupabase(businessId: string): Promise<Business | null> {
+  if (!isSupabaseConfigured || !businessId?.trim()) return null;
+  const { data, error } = await supabase
+    .from('businesses')
+    .select('*')
+    .eq('id', businessId.trim())
+    .maybeSingle();
+
+  if (error || !data) {
+    if (error) console.warn('[Supabase] Error getting business by id:', error);
     return null;
   }
   return mapSupabaseBusiness(data);
@@ -153,6 +170,9 @@ export async function updateBusinessInSupabase(businessId: string, updates: Part
   if (updates.customHeadline !== undefined) payload.custom_headline = updates.customHeadline;
   if (updates.customSubheadline !== undefined) payload.custom_subheadline = updates.customSubheadline;
   if (updates.thresholdRatingForGoogle !== undefined) payload.threshold_rating_for_google = updates.thresholdRatingForGoogle;
+  if (updates.plan !== undefined) payload.plan = updates.plan;
+  if (updates.status !== undefined) payload.status = updates.status;
+  if (updates.subscriptionId !== undefined) payload.subscription_id = updates.subscriptionId;
 
   const { data, error } = await supabase
     .from('businesses')
@@ -165,7 +185,7 @@ export async function updateBusinessInSupabase(businessId: string, updates: Part
   return mapSupabaseBusiness(data);
 }
 
-// 5. Submit Customer Feedback with Resend / Edge Function low rating alert for 499 Plan
+// 5. Submit Customer Feedback to Supabase (low-rating emails are handled once in feedbackService.ts)
 export async function submitFeedbackToSupabase(input: FeedbackSubmissionInput, business?: Business | null): Promise<FeedbackItem> {
   const payload = {
     business_id: input.businessId,
@@ -192,6 +212,7 @@ export async function submitFeedbackToSupabase(input: FeedbackSubmissionInput, b
     feedback = mapSupabaseFeedback(data);
   } else {
     // 2. Fallback: Invoke Supabase Edge Function (submit-feedback) with Service Role privileges
+    // Pass plan/status and keep ownerEmail empty so feedbackService.ts remains the single email dispatcher.
     try {
       const { data: edgeData, error: edgeErr } = await supabase.functions.invoke('submit-feedback', {
         body: {
@@ -204,7 +225,9 @@ export async function submitFeedbackToSupabase(input: FeedbackSubmissionInput, b
           source: input.source || 'public_review_page',
           googleRedirected: Boolean(input.googleRedirected),
           businessName: business?.name || business?.businessName || 'Your Business',
-          ownerEmail: business?.contactEmail || business?.email || '',
+          ownerEmail: '',
+          plan: business?.plan || 'starter',
+          status: business?.status || 'trial',
         },
       });
 
@@ -216,39 +239,6 @@ export async function submitFeedbackToSupabase(input: FeedbackSubmissionInput, b
     } catch (e: any) {
       console.warn('Fallback Edge Function submit-feedback error:', e);
       throw new Error(e.message || error?.message || 'Feedback submission failed');
-    }
-  }
-
-  // If low rating (<= 3 stars) intercepted, trigger email notification for 499 Plan
-  if (input.rating <= 3) {
-    try {
-      // 1. Invoke Supabase Edge Function notify-low-rating
-      supabase.functions.invoke('notify-low-rating', {
-        body: {
-          businessName: business?.name || business?.businessName || 'Your Business',
-          ownerEmail: business?.contactEmail || business?.email || '',
-          rating: input.rating,
-          comment: input.comment || '',
-          customerName: input.customerName,
-          customerEmail: input.customerEmail,
-          customerPhone: input.customerPhone,
-          plan: business?.plan || 'starter',
-        },
-      }).catch((edgeErr) => console.warn('[EdgeFunction notify-low-rating]:', edgeErr));
-
-      // 2. Also dispatch via Resend client service to ensure delivery to admin & owner
-      sendNegativeReviewAlert({
-        to: business?.contactEmail || business?.email || 'help.solita@gmail.com',
-        businessName: business?.name || business?.businessName || 'Your Business',
-        customerName: input.customerName,
-        customerEmail: input.customerEmail,
-        customerPhone: input.customerPhone,
-        rating: input.rating,
-        comment: input.comment,
-        businessId: input.businessId,
-      }).catch((emailErr) => console.warn('[EmailService Alert]:', emailErr));
-    } catch (alertErr) {
-      console.warn('Low rating alert error:', alertErr);
     }
   }
 

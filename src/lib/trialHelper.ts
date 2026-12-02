@@ -20,15 +20,49 @@ const TRIAL_DAYS = 14;
  */
 export function hasActiveSubscription(business: Business | null | undefined): boolean {
   if (!business) return false;
-  // A business is active if status is explicitly 'active', 'subscribed', or has a verified subscriptionId
-  // Accounts on free evaluation have status: 'trial'
-  if (business.status === 'trial') return false;
+  const status = String(business.status || '').toLowerCase();
+  // Accounts on free evaluation, suspended, cancelled, or paused are not active paid subscriptions
+  if (status === 'trial' || status === 'suspended' || status === 'cancelled' || status === 'paused') {
+    return false;
+  }
+  if (business.isActive === false) return false;
+
   return Boolean(
-    business.status === 'active' ||
-    business.status === 'subscribed' ||
-    (business as any)?.planStatus === 'active' ||
+    status === 'active' ||
+    status === 'subscribed' ||
+    String((business as any)?.planStatus || '').toLowerCase() === 'active' ||
     business.subscriptionId
   );
+}
+
+/**
+ * Checks whether the plan string represents Growth (₹499) or Enterprise tier.
+ * Starter (₹99) and undefined/unknown plans return false.
+ */
+export function isGrowthOrHigherPlan(plan?: string): boolean {
+  if (!plan) return false;
+  const lower = plan.toLowerCase();
+  return lower.includes('growth') || lower.includes('enterprise') || lower.includes('499');
+}
+
+/**
+ * Low-rating (1–3★) email alerts are strictly gated to active paid Growth (₹499)
+ * or Enterprise plans. Starter (₹99) and unpurchased trial accounts do NOT receive them.
+ */
+export function hasLowRatingEmailAlerts(business: Business | null | undefined): boolean {
+  if (!business) return false;
+  return hasActiveSubscription(business) && isGrowthOrHigherPlan(business.plan);
+}
+
+/**
+ * Formats a plan name/id cleanly for email subjects and receipts.
+ */
+export function formatEmailPlanLabel(plan?: string): string {
+  if (!plan) return 'Starter (₹99)';
+  const lower = plan.toLowerCase();
+  if (lower.includes('enterprise')) return 'Enterprise Plan';
+  if (lower.includes('growth') || lower.includes('499')) return 'Growth (₹499)';
+  return 'Starter (₹99)';
 }
 
 /**
