@@ -1,8 +1,9 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import { Loader2 } from 'lucide-react';
+import { captureReferralFromUrl } from './lib/referralTracker';
 
 // Protected Route Guard
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
@@ -20,6 +21,7 @@ const LoginPage = lazy(() => import('./pages/public/LoginPage').then(m => ({ def
 const SignupPage = lazy(() => import('./pages/public/SignupPage').then(m => ({ default: m.SignupPage })));
 const ForgotPasswordPage = lazy(() => import('./pages/public/ForgotPasswordPage').then(m => ({ default: m.ForgotPasswordPage })));
 const PublicReviewPage = lazy(() => import('./pages/public/PublicReviewPage').then(m => ({ default: m.PublicReviewPage })));
+const PartnerDashboardPage = lazy(() => import('./pages/partner/PartnerDashboardPage').then(m => ({ default: m.PartnerDashboardPage })));
 
 // Lazy Loaded Legal & Compliance Pages
 const LegalHubPage = lazy(() => import('./pages/legal/LegalHubPage').then(m => ({ default: m.LegalHubPage })));
@@ -38,7 +40,10 @@ const SettingsPage = lazy(() => import('./pages/dashboard/SettingsPage').then(m 
 
 // Lazy Loaded Admin Pages
 const AdminDashboardPage = lazy(() => import('./pages/admin/AdminDashboardPage').then(m => ({ default: m.AdminDashboardPage })));
-const AdminBusinessesPage = lazy(() => import('./pages/admin/AdminBusinessesPage').then(m => ({ default: m.AdminBusinessesPage })));
+const AdminShopsPage = lazy(() => import('./pages/admin/AdminShopsPage').then(m => ({ default: m.AdminShopsPage })));
+const AdminPartnersPage = lazy(() => import('./pages/admin/AdminPartnersPage').then(m => ({ default: m.AdminPartnersPage })));
+const AdminPayoutsPage = lazy(() => import('./pages/admin/AdminPayoutsPage').then(m => ({ default: m.AdminPayoutsPage })));
+const AdminLogsPage = lazy(() => import('./pages/admin/AdminLogsPage').then(m => ({ default: m.AdminLogsPage })));
 const AdminFeedbackPage = lazy(() => import('./pages/admin/AdminFeedbackPage').then(m => ({ default: m.AdminFeedbackPage })));
 const AdminSettingsPage = lazy(() => import('./pages/admin/AdminSettingsPage').then(m => ({ default: m.AdminSettingsPage })));
 
@@ -52,6 +57,10 @@ const PageLoadingFallback: React.FC = () => (
 );
 
 export default function App() {
+  useEffect(() => {
+    captureReferralFromUrl(window.location.search);
+  }, []);
+
   return (
     <BrowserRouter>
       <AuthProvider>
@@ -65,6 +74,7 @@ export default function App() {
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/r/:slug" element={<PublicReviewPage />} />
             <Route path="/r" element={<PublicReviewPage />} />
+            <Route path="/partner" element={<PartnerDashboardPage />} />
 
             {/* Security & Legal Pages */}
             <Route path="/legal" element={<LegalHubPage />} />
@@ -108,7 +118,11 @@ export default function App() {
               }
             >
               <Route index element={<AdminDashboardPage />} />
-              <Route path="businesses" element={<AdminBusinessesPage />} />
+              <Route path="shops" element={<AdminShopsPage />} />
+              <Route path="partners" element={<AdminPartnersPage />} />
+              <Route path="payouts" element={<AdminPayoutsPage />} />
+              <Route path="logs" element={<AdminLogsPage />} />
+              <Route path="businesses" element={<AdminShopsPage />} />
               <Route path="feedback" element={<AdminFeedbackPage />} />
               <Route path="settings" element={<AdminSettingsPage />} />
             </Route>

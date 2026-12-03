@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Navigate, useLocation, Outlet } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { Sparkles, Loader2, ShieldAlert, AlertTriangle } from 'lucide-react';
+import { Sparkles, Loader2, ShieldAlert } from 'lucide-react';
 import { Button } from '../ui/Button';
+import { adminApiService, AdminForbiddenError } from '../../services/adminApiService';
 
 interface ProtectedRouteProps {
   adminOnly?: boolean;
@@ -10,10 +11,11 @@ interface ProtectedRouteProps {
 }
 
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ adminOnly = false, children }) => {
-  const { user, loading, verifyAdminStatus } = useAuth();
+  const { user, loading } = useAuth();
   const location = useLocation();
   const [adminVerified, setAdminVerified] = useState<boolean | null>(null);
   const [verifyingAdmin, setVerifyingAdmin] = useState(false);
+  const [adminCheckError, setAdminCheckError] = useState<string | null>(null);
 
   // Enforce noindex, nofollow on all protected dashboard and admin routes
   useEffect(() => {
@@ -36,37 +38,45 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ adminOnly = fals
     };
   }, []);
 
+  // Backend-verified Super Admin check: never rely on frontend checks alone
   useEffect(() => {
     let isMounted = true;
     if (adminOnly && user) {
-      if (user.role !== 'admin') {
-        setAdminVerified(false);
-      } else {
-        setVerifyingAdmin(true);
-        verifyAdminStatus()
-          .then((isAuth) => {
-            if (isMounted) {
-              setAdminVerified(isAuth);
-              setVerifyingAdmin(false);
-            }
-          })
-          .catch(() => {
-            if (isMounted) {
-              setAdminVerified(false);
-              setVerifyingAdmin(false);
-            }
-          });
-      }
+      setVerifyingAdmin(true);
+      setAdminCheckError(null);
+      adminApiService
+        .verifyAdminAccess()
+        .then((res) => {
+          if (isMounted) {
+            setAdminVerified(Boolean(res?.authorized));
+            setVerifyingAdmin(false);
+          }
+        })
+        .catch((err) => {
+          if (!isMounted) return;
+          if (err instanceof AdminForbiddenError) {
+            setAdminVerified(false);
+          } else {
+            setAdminCheckError(
+              err?.message || 'Unable to verify Super Admin privileges with the backend API.'
+            );
+            setAdminVerified(false);
+          }
+          setVerifyingAdmin(false);
+        });
     } else {
       setAdminVerified(null);
+      setAdminCheckError(null);
+      setVerifyingAdmin(false);
     }
+
     return () => {
       isMounted = false;
     };
-  }, [adminOnly, user]);
+  }, [adminOnly, user?.id]);
 
-  // 1. Loading state while Firebase auth initializes
-  if (loading || (adminOnly && verifyingAdmin)) {
+  // 1. Loading state while session or backend admin verification runs
+  if (loading || (adminOnly && user && (verifyingAdmin || adminVerified === null))) {
     return (
       <div
         id="auth-loading-screen"
@@ -79,45 +89,50 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ adminOnly = fals
           <h3 className="text-lg font-bold text-slate-900 tracking-tight">ZellonAI</h3>
           <p className="text-sm text-slate-500 mt-1 flex items-center gap-2">
             <Loader2 className="w-4 h-4 animate-spin text-indigo-600" />
-            {adminOnly ? 'Authorizing administrative credentials...' : 'Verifying your session...'}
+            {adminOnly
+              ? 'Verifying Super Admin session on server...'
+              : 'Verifying your session...'}
           </p>
         </div>
       </div>
     );
   }
 
-  // 2. Unauthenticated -> Redirect to Login with return path
+  // 2. Unauthenticated -> Redirect to Login with return path (or / for admin)
   if (!user) {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  // 3. Role-based check if admin-only route
-  if (adminOnly && (user.role !== 'admin' || adminVerified === false)) {
-    return (
-      <div id="admin-access-denied" className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4">
-        <div className="bg-white border border-slate-200 rounded-2xl p-8 max-w-md w-full text-center shadow-sm">
-          <div className="w-12 h-12 rounded-xl bg-red-50 text-red-600 flex items-center justify-center mx-auto mb-4 border border-red-200">
-            <ShieldAlert className="w-6 h-6" />
-          </div>
-          <h2 className="text-xl font-bold text-slate-900">Admin Authorization Required</h2>
-          <p className="text-sm text-slate-600 mt-2 mb-6">
-            Account <strong>{user.email}</strong> is not authorized to access platform administration commands.
-          </p>
-          <div className="space-y-2">
-            <Button
-              id="admin-denied-return-dashboard"
-              variant="primary"
-              className="w-full"
-              onClick={() => window.location.href = '/dashboard'}
-            >
-              Return to Business Dashboard
-            </Button>
+  // 3. Backend Super Admin check failed
+  if (adminOnly && adminVerified !== true) {
+    if (adminCheckError) {
+      return (
+        <div
+          id="admin-access-error"
+          className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4"
+        >
+          <div className="bg-white border border-slate-200 rounded-2xl p-8 max-w-md w-full text-center shadow-sm">
+            <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto mb-4 border border-amber-200">
+              <ShieldAlert className="w-6 h-6" />
+            </div>
+            <h2 className="text-xl font-bold text-slate-900">Backend Verification Unavailable</h2>
+            <p className="text-sm text-slate-600 mt-2 mb-6 leading-relaxed">{adminCheckError}</p>
+            <div className="flex flex-col sm:flex-row gap-2 justify-center">
+              <Button variant="primary" onClick={() => window.location.reload()}>
+                Retry Check
+              </Button>
+              <Button variant="outline" onClick={() => (window.location.href = '/')}>
+                Go Home
+              </Button>
+            </div>
           </div>
         </div>
-      </div>
-    );
+      );
+    }
+
+    // 403 Forbidden / unauthorized -> strictly redirect to /
+    return <Navigate to="/" replace />;
   }
 
   return children ? <>{children}</> : <Outlet />;
 };
-

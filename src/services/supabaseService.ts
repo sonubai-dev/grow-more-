@@ -1,5 +1,7 @@
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { Business, FeedbackItem, FeedbackSubmissionInput, PlatformSettings } from '../types';
+import { getCapturedReferral } from '../lib/referralTracker';
+import { recordPartnerReferralOnSignup } from './partnerService';
 
 export interface CreateBusinessInput {
   ownerId: string;
@@ -15,6 +17,7 @@ export interface CreateBusinessInput {
   googlePlaceId?: string;
   slug?: string;
   plan?: string;
+  referredBy?: string;
 }
 
 export function mapSupabaseBusiness(row: any): Business {
@@ -49,6 +52,7 @@ export function mapSupabaseBusiness(row: any): Business {
     status: (row.status === 'trial' ? 'trial' : (row.status || 'active')) as any,
     trialEndsAt: row.trial_ends_at || (row.created_at ? new Date(new Date(row.created_at).getTime() + 14 * 24 * 60 * 60 * 1000).toISOString() : undefined),
     subscriptionId: row.subscription_id || undefined,
+    referredBy: row.referred_by || undefined,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -123,8 +127,9 @@ export async function getBusinessesByOwnerFromSupabase(ownerId: string): Promise
 // 3. Create Business
 export async function createBusinessInSupabase(input: CreateBusinessInput): Promise<Business> {
   const slug = input.slug || input.businessName.toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
-  
-  const payload = {
+  const referralCode = (input.referredBy || getCapturedReferral() || '').trim();
+
+  const basePayload = {
     owner_id: input.ownerId,
     business_name: input.businessName,
     owner_name: input.ownerName || '',
@@ -142,13 +147,38 @@ export async function createBusinessInSupabase(input: CreateBusinessInput): Prom
     is_active: true,
   };
 
-  const { data, error } = await supabase
+  const payloadWithRef = referralCode
+    ? { ...basePayload, referred_by: referralCode }
+    : basePayload;
+
+  let { data, error } = await supabase
     .from('businesses')
-    .insert([payload])
+    .insert([payloadWithRef])
     .select()
     .single();
 
+  // Backward-compatibility guard if businesses.referred_by column hasn't been migrated yet
+  if (error && referralCode && (error.code === '42703' || error.message?.includes('referred_by'))) {
+    const retry = await supabase
+      .from('businesses')
+      .insert([basePayload])
+      .select()
+      .single();
+    data = retry.data;
+    error = retry.error;
+  }
+
   if (error) throw new Error(error.message);
+
+  if (referralCode && data?.id) {
+    recordPartnerReferralOnSignup({
+      referralCode,
+      referredUserId: input.ownerId,
+      businessId: data.id,
+      businessName: input.businessName,
+    }).catch(console.warn);
+  }
+
   return mapSupabaseBusiness(data);
 }
 

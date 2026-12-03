@@ -41,6 +41,7 @@ export interface Business extends FirestoreBusinessData {
   status?: 'active' | 'trial' | 'suspended';
   trialEndsAt?: string;
   subscriptionId?: string;
+  referredBy?: string;
   stats?: {
     totalFeedback: number;
     averageRating: number;
@@ -184,4 +185,58 @@ export interface AdminDashboardMetrics {
   fiveStarFeedback: number;
   newBusinesses: Business[];
   recentFeedback: FeedbackItem[];
+}
+
+export type ReferralStatus = 'signed_up' | 'subscribed_paid' | 'rejected';
+
+export type PayoutRequestStatus = 'pending' | 'paid';
+
+export interface PartnerProfile {
+  id: string;
+  userId: string;
+  fullName: string;
+  email: string;
+  referralCode: string;
+  upiId: string | null;
+  totalEarned: number;
+  pendingPayout: number;
+  availableBalance: number;
+  createdAt: string;
+}
+
+export interface PartnerReferral {
+  id: string;
+  partnerId: string;
+  referredUserId?: string | null;
+  referredBusinessId?: string | null;
+  referredBusinessName: string;
+  status: ReferralStatus;
+  commissionAmount: number;
+  creditedAt?: string | null;
+  createdAt: string;
+}
+
+export interface PartnerPayoutRequest {
+  id: string;
+  partnerId: string;
+  amount: number;
+  upiId: string;
+  status: PayoutRequestStatus;
+  createdAt: string;
+  paidAt?: string | null;
+}
+
+export interface PartnerDashboardStats {
+  totalSignups: number;
+  activePaidBusinesses: number;
+  totalEarned: number;
+  pendingPayout: number;
+  availableBalance: number;
+}
+
+export interface PartnerDashboardData {
+  partner: PartnerProfile;
+  referrals: PartnerReferral[];
+  payoutRequests: PartnerPayoutRequest[];
+  stats: PartnerDashboardStats;
 }

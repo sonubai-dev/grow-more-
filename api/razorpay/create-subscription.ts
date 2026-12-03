@@ -1,4 +1,9 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import {
+  applyRestrictedCors,
+  checkSlidingWindowRateLimit,
+  getClientIp,
+} from '../../lib/server/security';
 
 const RAZORPAY_PLANS: Record<string, string> = {
   starter: process.env.RAZORPAY_PLAN_STARTER || 'plan_TZTMkUGhuBUCYl',
@@ -6,14 +11,7 @@ const RAZORPAY_PLANS: Record<string, string> = {
 };
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  // CORS
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,PATCH,DELETE,POST,PUT');
-  res.setHeader(
-    'Access-Control-Allow-Headers',
-    'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version'
-  );
+  if (!applyRestrictedCors(req, res, 'POST,OPTIONS')) return;
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
@@ -23,19 +21,27 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(405).json({ error: 'Method Not Allowed' });
   }
 
+  const rl = checkSlidingWindowRateLimit(`rzp_sub:${getClientIp(req)}`, 10, 60_000);
+  if (!rl.allowed) {
+    res.setHeader('Retry-After', String(rl.retryAfterSec));
+    return res.status(429).json({ error: 'Too many subscription attempts. Please wait a moment.' });
+  }
+
   const keyId = process.env.RAZORPAY_KEY_ID || process.env.VITE_RAZORPAY_KEY_ID || '';
   const keySecret = process.env.RAZORPAY_KEY_SECRET || '';
 
   const { plan = 'starter', businessId } = req.body || {};
+  const normalizedPlan = String(plan || 'starter').trim().toLowerCase();
 
   if (!keyId || !keySecret) {
     return res.status(400).json({
-      error: 'Razorpay Key ID or Secret is not configured in environment variables (RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET).',
+      error:
+        'Razorpay Key ID or Secret is not configured in environment variables (RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET).',
     });
   }
 
   try {
-    const planId = RAZORPAY_PLANS[plan] || RAZORPAY_PLANS.starter;
+    const planId = RAZORPAY_PLANS[normalizedPlan] || RAZORPAY_PLANS.starter;
 
     // 14 days free trial -> AutoPay starts after 14 days
     const trialDays = 14;
@@ -50,24 +56,24 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       },
       body: JSON.stringify({
         plan_id: planId,
-        total_count: 120, // 10 years monthly
+        total_count: 120,
         quantity: 1,
         start_at: startAt,
         customer_notify: 1,
         notes: {
           platform: 'ZellonAI',
-          plan,
-          businessId: businessId || '',
+          plan: normalizedPlan,
+          businessId: typeof businessId === 'string' ? businessId.slice(0, 64) : '',
         },
       }),
     });
 
-    const data = await response.json();
+    const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
       console.error('[Razorpay Subscription Error]:', data);
       return res.status(response.status).json({
-        error: data.error?.description || 'Subscription creation failed.',
+        error: data?.error?.description || 'Subscription creation failed.',
       });
     }
 

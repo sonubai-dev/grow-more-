@@ -27,11 +27,15 @@ import { Badge } from '../../components/ui/Badge';
 import { Navbar } from '../../components/layout/Navbar';
 import { Footer } from '../../components/layout/Footer';
 import { InteractiveReviewSandbox } from '../../components/public/InteractiveReviewSandbox';
+import { buildSignupUrlWithRef, captureReferralFromUrl } from '../../lib/referralTracker';
 
 export const LandingPage: React.FC = () => {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [referralCode, setReferralCode] = useState<string>(() => captureReferralFromUrl());
 
   useEffect(() => {
+    const captured = captureReferralFromUrl(window.location.search);
+    if (captured) setReferralCode(captured);
     document.title = 'ZellonAI — AI-Powered Customer Feedback & Google Review Management';
     const desc = 'Grow your local business with ZellonAI. Automatically route happy 5-star customers to Google Reviews while capturing negative feedback privately.';
     
@@ -156,6 +160,8 @@ export const LandingPage: React.FC = () => {
     },
   ];
 
+  const signupTarget = buildSignupUrlWithRef('/signup', referralCode);
+
   return (
     <div id="landing-page-root" className="min-h-screen flex flex-col bg-white">
       <Navbar />
@@ -182,7 +188,7 @@ export const LandingPage: React.FC = () => {
 
             {/* CTA Buttons */}
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
-              <Link to="/signup" className="w-full sm:w-auto">
+              <Link to={signupTarget} className="w-full sm:w-auto">
                 <Button id="hero-cta-signup" variant="primary" size="lg" className="w-full sm:w-auto shadow-md shadow-indigo-200" rightIcon={<ArrowRight className="w-4 h-4" />}>
                   Start Free 14-Day Trial
                 </Button>
@@ -527,7 +533,7 @@ export const LandingPage: React.FC = () => {
                   </ul>
                 </div>
 
-                <Link to="/signup" className="w-full">
+                <Link to={signupTarget} className="w-full">
                   <Button
                     variant={plan.popular ? 'primary' : 'outline'}
                     className="w-full"
@@ -597,7 +603,7 @@ export const LandingPage: React.FC = () => {
             Join forward-thinking dental clinics, restaurants, salons, and home service providers using ZellonAI today.
           </p>
           <div className="pt-3 flex flex-col sm:flex-row items-center justify-center gap-3.5">
-            <Link to="/signup" className="w-full sm:w-auto">
+            <Link to={signupTarget} className="w-full sm:w-auto">
               <Button
                 id="cta-signup-btn"
                 variant="white"

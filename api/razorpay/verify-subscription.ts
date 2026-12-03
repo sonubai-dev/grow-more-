@@ -1,15 +1,9 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import crypto from 'node:crypto';
+import { applyRestrictedCors, timingSafeHexEqual } from '../../lib/server/security';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  // CORS
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,PATCH,DELETE,POST,PUT');
-  res.setHeader(
-    'Access-Control-Allow-Headers',
-    'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version'
-  );
+  if (!applyRestrictedCors(req, res, 'POST,OPTIONS')) return;
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
@@ -20,11 +14,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   const keySecret = process.env.RAZORPAY_KEY_SECRET || '';
-
   const { razorpay_subscription_id, razorpay_payment_id, razorpay_signature } = req.body || {};
 
-  if (!razorpay_subscription_id || !razorpay_payment_id || !razorpay_signature) {
-    return res.status(400).json({ error: 'Missing subscription or payment details.' });
+  if (
+    typeof razorpay_subscription_id !== 'string' ||
+    typeof razorpay_payment_id !== 'string' ||
+    typeof razorpay_signature !== 'string' ||
+    !razorpay_subscription_id ||
+    !razorpay_payment_id ||
+    !razorpay_signature
+  ) {
+    return res.status(400).json({ error: 'Missing or invalid subscription payment details.' });
   }
 
   if (!keySecret) {
@@ -39,11 +39,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       .update(payload)
       .digest('hex');
 
-    if (expectedSignature === razorpay_signature) {
+    if (timingSafeHexEqual(expectedSignature, razorpay_signature)) {
       return res.json({ success: true, message: 'Subscription signature verified successfully.' });
-    } else {
-      return res.status(400).json({ success: false, error: 'Invalid Razorpay signature.' });
     }
+    return res.status(400).json({ success: false, error: 'Invalid Razorpay signature.' });
   } catch (err: any) {
     console.error('Error verifying Razorpay subscription:', err);
     return res.status(500).json({ error: err.message || 'Internal Server Error' });

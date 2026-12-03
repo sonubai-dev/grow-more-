@@ -1,13 +1,13 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import {
+  applyRestrictedCors,
+  checkSlidingWindowRateLimit,
+  getClientIp,
+  resolveCanonicalPlanAmountInr,
+} from '../../lib/server/security';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,PATCH,DELETE,POST,PUT');
-  res.setHeader(
-    'Access-Control-Allow-Headers',
-    'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version'
-  );
+  if (!applyRestrictedCors(req, res, 'POST,OPTIONS')) return;
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
@@ -17,20 +17,34 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(405).json({ error: 'Method Not Allowed' });
   }
 
+  const rl = checkSlidingWindowRateLimit(`rzp_order:${getClientIp(req)}`, 10, 60_000);
+  if (!rl.allowed) {
+    res.setHeader('Retry-After', String(rl.retryAfterSec));
+    return res.status(429).json({ error: 'Too many checkout attempts. Please wait a moment.' });
+  }
+
   const keyId = process.env.RAZORPAY_KEY_ID || process.env.VITE_RAZORPAY_KEY_ID || '';
   const keySecret = process.env.RAZORPAY_KEY_SECRET || '';
 
   if (!keyId || !keySecret) {
     return res.status(400).json({
-      error: 'Razorpay Key ID or Secret is not configured in environment variables (RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET).',
+      error:
+        'Razorpay Key ID or Secret is not configured in environment variables (RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET).',
     });
   }
 
-  const { amount = 99, currency = 'INR', plan = 'starter', businessId } = req.body || {};
+  const { currency = 'INR', plan = 'starter', businessId } = req.body || {};
+  const normalizedCurrency = String(currency).trim().toUpperCase();
+  if (normalizedCurrency !== 'INR') {
+    return res.status(400).json({ error: 'Only INR currency is supported.' });
+  }
+
+  // Enforce server-side canonical pricing regardless of client-submitted amount
+  const canonicalAmountInr = resolveCanonicalPlanAmountInr(plan);
 
   try {
     const authString = Buffer.from(`${keyId}:${keySecret}`).toString('base64');
-    const amountInPaise = Math.round(Number(amount) * 100);
+    const amountInPaise = canonicalAmountInr * 100;
 
     const response = await fetch('https://api.razorpay.com/v1/orders', {
       method: 'POST',
@@ -40,22 +54,22 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       },
       body: JSON.stringify({
         amount: amountInPaise,
-        currency,
+        currency: normalizedCurrency,
         receipt: `rcpt_${Date.now()}`,
         notes: {
           platform: 'ZellonAI',
-          plan,
-          businessId: businessId || '',
+          plan: String(plan || 'starter').toLowerCase(),
+          businessId: typeof businessId === 'string' ? businessId.slice(0, 64) : '',
         },
       }),
     });
 
-    const data = await response.json();
+    const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
       console.error('[Razorpay Order Error]:', data);
       return res.status(response.status).json({
-        error: data.error?.description || 'Order creation failed.',
+        error: data?.error?.description || 'Order creation failed.',
       });
     }
 

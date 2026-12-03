@@ -8,6 +8,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { getAuthErrorMessage } from '../../services/authService';
 import { sendWelcomeEmail } from '../../services/emailService';
+import { captureReferralFromUrl } from '../../lib/referralTracker';
 
 export const SignupPage: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -27,6 +28,7 @@ export const SignupPage: React.FC = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
+    captureReferralFromUrl(window.location.search);
     document.title = 'Create Account — ZellonAI';
     let meta = document.querySelector('meta[name="robots"]');
     let created = false;

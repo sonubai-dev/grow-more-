@@ -11,6 +11,7 @@ export type ErrorCode =
   | 'NOT_FOUND'
   | 'CONFLICT'
   | 'RATE_LIMITED'
+  | 'BUSINESS_LIMIT_REACHED'
   | 'DATABASE_ERROR'
   | 'NETWORK_ERROR'
   | 'INTERNAL_ERROR';

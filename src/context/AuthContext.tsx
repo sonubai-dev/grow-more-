@@ -10,6 +10,8 @@ import {
   upsertProfileInSupabase,
 } from '../services/supabaseService';
 import { sendSubscriptionStartedEmail } from '../services/emailService';
+import { getCapturedReferral } from '../lib/referralTracker';
+import { recordPartnerReferralOnSignup } from '../services/partnerService';
 
 import {
   signUpWithEmail,
@@ -329,6 +331,14 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
     if (isSupabaseConfigured) {
       await upsertProfileInSupabase(uid, email, resolvedName, 'business_owner');
+      const refCode = getCapturedReferral();
+      if (refCode) {
+        recordPartnerReferralOnSignup({
+          referralCode: refCode,
+          referredUserId: uid,
+          businessName: businessName || undefined,
+        }).catch(console.warn);
+      }
     } else if (isFirebaseConfigured) {
       // Initialize user record in Firestore with non-admin role
       await setUserRoleInFirestore(uid, email, 'business', resolvedName);

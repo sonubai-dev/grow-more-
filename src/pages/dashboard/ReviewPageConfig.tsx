@@ -11,12 +11,14 @@ import {
   Eye,
   Sliders,
   MapPin,
-  MessageSquare
+  MessageSquare,
+  QrCode
 } from 'lucide-react';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { StarRating } from '../../components/ui/StarRating';
+import { QrStandModal } from '../../components/dashboard/QrStandModal';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { GooglePlaceAutocompleteMap, PlaceSelectionResult } from '../../components/maps/GooglePlaceAutocompleteMap';
@@ -48,6 +50,7 @@ export const ReviewPageConfig: React.FC = () => {
   const [previewRating, setPreviewRating] = useState<number>(5);
   const [previewMode, setPreviewMode] = useState<'funnel' | 'google_reviews'>('funnel');
   const [isSaving, setIsSaving] = useState(false);
+  const [qrModalOpen, setQrModalOpen] = useState(false);
 
   const slug = currentBusiness?.slug || 'solita-solutions';
   const publicUrl = `${window.location.origin}/r/${slug}`;
@@ -130,7 +133,16 @@ export const ReviewPageConfig: React.FC = () => {
             Customize the public URL, headline, Google Maps integration, and brand colors.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <Button
+            id="review-config-open-qr-btn"
+            variant="outline"
+            size="sm"
+            onClick={() => setQrModalOpen(true)}
+            leftIcon={<QrCode className="w-4 h-4 text-indigo-600" />}
+          >
+            QR Poster
+          </Button>
           <Button
             variant="outline"
             size="sm"
@@ -385,6 +397,16 @@ export const ReviewPageConfig: React.FC = () => {
           )}
         </div>
       </div>
+
+      <QrStandModal
+        isOpen={qrModalOpen}
+        onClose={() => setQrModalOpen(false)}
+        reviewLink={publicUrl}
+        copied={copied}
+        onCopyLink={handleCopy}
+        businessName={name}
+        brandColor={headerColor}
+      />
     </div>
   );
 };

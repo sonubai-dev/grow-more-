@@ -292,6 +292,8 @@ export const AnalyticsPage: React.FC = () => {
         reviewLink={reviewLink}
         copied={copied}
         onCopyLink={handleCopyLink}
+        businessName={businessName}
+        brandColor={currentBusiness?.headerColor}
       />
     </div>
   );

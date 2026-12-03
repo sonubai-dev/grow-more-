@@ -9,6 +9,7 @@ import {
 } from 'firebase/auth';
 import { auth, googleProvider, isFirebaseConfigured } from '../lib/firebase';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { getCapturedReferral } from '../lib/referralTracker';
 
 /**
  * Maps Auth error codes to user-friendly messages.
@@ -78,6 +79,7 @@ export async function signUpWithEmail(
   displayName?: string
 ): Promise<{ uid: string; email: string; displayName?: string } | null> {
   if (isSupabaseConfigured) {
+    const referralSource = getCapturedReferral();
     const { data, error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
@@ -85,6 +87,7 @@ export async function signUpWithEmail(
         data: {
           full_name: displayName || email.split('@')[0],
           name: displayName || email.split('@')[0],
+          ...(referralSource ? { referral_source: referralSource, referred_by: referralSource } : {}),
         },
       },
     });

@@ -418,6 +418,8 @@ export const DashboardOverview: React.FC = () => {
         reviewLink={reviewLink}
         copied={copied}
         onCopyLink={handleCopyLink}
+        businessName={businessName}
+        brandColor={currentBusiness?.headerColor}
       />
 
       {/* Feedback Detail Modal Sub-Component */}

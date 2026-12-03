@@ -36,6 +36,9 @@ export const Navbar: React.FC = () => {
             <a href="/#how-it-works" className="hover:text-indigo-600 transition-colors">How It Works</a>
             <a href="/#features" className="hover:text-indigo-600 transition-colors">Features</a>
             <a href="/#pricing" className="hover:text-indigo-600 transition-colors">Pricing</a>
+            <Link to="/partner" className="text-emerald-700 font-semibold hover:text-emerald-800 transition-colors">
+              Partner Program
+            </Link>
           </nav>
 
           {/* Action CTAs */}
@@ -118,6 +121,13 @@ export const Navbar: React.FC = () => {
             >
               Pricing
             </a>
+            <Link
+              to="/partner"
+              onClick={() => setMobileMenuOpen(false)}
+              className="px-3 py-2 rounded-lg text-emerald-700 bg-emerald-50/70 font-semibold hover:bg-emerald-50 transition-colors"
+            >
+              Partner Program (Earn ₹50)
+            </Link>
           </div>
 
           <div className="pt-4 border-t border-slate-100 flex flex-col gap-2">

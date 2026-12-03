@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import { calculateTrialStatus } from '../../lib/trialHelper';
 import { ReviewTemplateGenerator } from '../../components/public/ReviewTemplateGenerator';
+import { ThankYouViralHook } from '../../components/public/ThankYouViralHook';
 
 export const PublicReviewPage: React.FC = () => {
   const params = useParams<{ slug?: string; businessSlug?: string }>();
@@ -917,6 +918,9 @@ export const PublicReviewPage: React.FC = () => {
             )}
           </div>
         </Card>
+
+        {/* PLG Viral Hook shown after customer completes review submission or Google redirect */}
+        {(submitted1to4 || googleRedirectSuccess) && <ThankYouViralHook />}
       </div>
 
       {/* AEO / GEO Semantic Business Information (Visible to Users & Search Engines) */}
