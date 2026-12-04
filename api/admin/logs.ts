@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { requireSuperAdmin, setAdminCorsHeaders } from '../../lib/server/adminAuth';
+import { requireSuperAdmin, setAdminCorsHeaders } from '../../lib/server/adminAuth.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!setAdminCorsHeaders(res, 'GET,OPTIONS', req)) return;

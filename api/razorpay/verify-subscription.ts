@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import crypto from 'node:crypto';
-import { applyRestrictedCors, timingSafeHexEqual } from '../../lib/server/security';
+import { applyRestrictedCors, timingSafeHexEqual } from '../../lib/server/security.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!applyRestrictedCors(req, res, 'POST,OPTIONS')) return;

@@ -4,7 +4,7 @@ import {
   isBusinessPaidActive,
   requireSuperAdmin,
   setAdminCorsHeaders,
-} from '../../lib/server/adminAuth';
+} from '../../lib/server/adminAuth.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!setAdminCorsHeaders(res, 'GET,OPTIONS', req)) return;

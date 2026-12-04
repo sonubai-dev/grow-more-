@@ -138,9 +138,24 @@ test('Check 8: checkSlidingWindowRateLimit enforces request quota cleanly', () =
   assert.ok(blocked.retryAfterSec >= 1);
 });
 
-test('Check 10: Vercel Hobby Serverless Function count stays <= 12', () => {
+test('Check 10: Vercel Hobby Serverless Function count stays <= 12 and uses explicit .js ESM imports', () => {
   const apiFns = collectFiles(path.resolve('api'), '.ts');
   assert.ok(apiFns.length <= 12, `Expected <= 12 serverless functions, found ${apiFns.length}`);
+
+  const serverFiles = [...apiFns, ...collectFiles(path.resolve('lib'), '.ts')];
+  const relativeImportRegex = /\bfrom\s+['"](\.[^'"]+)['"]/g;
+  for (const file of serverFiles) {
+    const content = fs.readFileSync(file, 'utf8');
+    let match: RegExpExecArray | null;
+    while ((match = relativeImportRegex.exec(content)) !== null) {
+      const specifier = match[1];
+      assert.equal(
+        specifier.endsWith('.js') || specifier.endsWith('.mjs') || specifier.endsWith('.json'),
+        true,
+        `Relative ESM import "${specifier}" in ${file} must include explicit .js extension for Vercel Node ESM runtime`
+      );
+    }
+  }
 });
 
 console.log(`\nSecurity Audit Tests Passed: ${passed}`);

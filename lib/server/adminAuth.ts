@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
-import { applyRestrictedCors } from './security';
+import { applyRestrictedCors } from './security.js';
 
 export const SUPABASE_URL =
   process.env.VITE_SUPABASE_URL ||

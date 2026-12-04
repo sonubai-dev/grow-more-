@@ -3,7 +3,7 @@ import {
   applyRestrictedCors,
   checkSlidingWindowRateLimit,
   getClientIp,
-} from '../../lib/server/security';
+} from '../../lib/server/security.js';
 
 const RAZORPAY_PLANS: Record<string, string> = {
   starter: process.env.RAZORPAY_PLAN_STARTER || 'plan_TZTMkUGhuBUCYl',

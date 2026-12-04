@@ -4,7 +4,7 @@ import {
   checkSlidingWindowRateLimit,
   getClientIp,
   isValidEmailAddress,
-} from '../lib/server/security';
+} from '../lib/server/security.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!applyRestrictedCors(req, res, 'POST,OPTIONS')) return;
