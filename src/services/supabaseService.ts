@@ -2,6 +2,7 @@ import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { Business, FeedbackItem, FeedbackSubmissionInput, PlatformSettings } from '../types';
 import { getCapturedReferral } from '../lib/referralTracker';
 import { recordPartnerReferralOnSignup } from './partnerService';
+import { toAppError } from '../lib/apiError';
 
 export interface CreateBusinessInput {
   ownerId: string;
@@ -168,7 +169,7 @@ export async function createBusinessInSupabase(input: CreateBusinessInput): Prom
     error = retry.error;
   }
 
-  if (error) throw new Error(error.message);
+  if (error) throw toAppError(error, 'Unable to create business profile right now. Please try again.');
 
   if (referralCode && data?.id) {
     recordPartnerReferralOnSignup({
@@ -211,7 +212,7 @@ export async function updateBusinessInSupabase(businessId: string, updates: Part
     .select()
     .single();
 
-  if (error) throw new Error(error.message);
+  if (error) throw toAppError(error, 'Unable to create business profile right now. Please try again.');
   return mapSupabaseBusiness(data);
 }
 

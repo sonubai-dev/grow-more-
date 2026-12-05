@@ -1,4 +1,5 @@
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { toAppError } from '../lib/apiError';
 import {
   PartnerDashboardData,
   PartnerPayoutRequest,
@@ -155,7 +156,7 @@ export async function getMyPartnerProfile(userId?: string): Promise<PartnerProfi
     if (isPartnerSchemaMissingError(error)) {
       throw new Error(PARTNER_SCHEMA_MISSING_MSG);
     }
-    throw new Error(error.message);
+    throw toAppError(error, 'Unable to update UPI ID right now. Please try again.');
   }
   if (!data) return null;
 
@@ -248,7 +249,7 @@ export async function getPartnerDashboardData(userId?: string): Promise<PartnerD
     if (isPartnerSchemaMissingError(partnerErr)) {
       throw new Error(PARTNER_SCHEMA_MISSING_MSG);
     }
-    throw new Error(partnerErr.message);
+    throw toAppError(partnerErr, 'Unable to load partner dashboard right now. Please try again.');
   }
   if (!partnerRow) return null;
 
@@ -266,10 +267,10 @@ export async function getPartnerDashboardData(userId?: string): Promise<PartnerD
   ]);
 
   if (referralsRes.error) {
-    throw new Error(referralsRes.error.message);
+    throw toAppError(referralsRes.error, 'Unable to load referral history right now.');
   }
   if (payoutsRes.error) {
-    throw new Error(payoutsRes.error.message);
+    throw toAppError(payoutsRes.error, 'Unable to load payout requests right now.');
   }
 
   const referrals = (referralsRes.data || []).map(mapReferralRow);
@@ -315,7 +316,7 @@ export async function updatePartnerUpiId(partnerId: string, upiId: string): Prom
     .single();
 
   if (error) {
-    throw new Error(error.message);
+    throw toAppError(error, 'Unable to update UPI ID right now. Please try again.');
   }
 
   return data?.upi_id || trimmed;
@@ -336,7 +337,7 @@ export async function requestPartnerPayout(upiId?: string): Promise<PartnerPayou
   });
 
   if (error) {
-    throw new Error(error.message);
+    throw toAppError(error, 'Unable to update UPI ID right now. Please try again.');
   }
 
   const payoutRequest = mapPayoutRequestRow(data);

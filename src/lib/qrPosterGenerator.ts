@@ -405,8 +405,22 @@ export async function downloadPosterPng(options: PosterRenderOptions): Promise<v
   const canvas = await renderQrPosterCanvas(options);
   const blob = await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((result) => {
-      if (result) resolve(result);
-      else reject(new Error('Failed to encode PNG poster.'));
+      if (result) {
+        resolve(result);
+        return;
+      }
+      // Fallback for mobile WebViews where canvas.toBlob returns null
+      try {
+        const dataUrl = canvas.toDataURL('image/png');
+        const [meta, b64] = dataUrl.split(',');
+        const mime = meta?.match(/:(.*?);/)?.[1] || 'image/png';
+        const bin = atob(b64 || '');
+        const arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        resolve(new Blob([arr], { type: mime }));
+      } catch {
+        reject(new Error('Failed to encode PNG poster.'));
+      }
     }, 'image/png');
   });
 

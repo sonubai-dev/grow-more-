@@ -32,11 +32,27 @@ export function getAuthErrorMessage(error: unknown): string {
   if (message.includes('Email not confirmed')) {
     return 'Please check your email inbox and click the verification link to activate your account.';
   }
+  if (
+    message.toLowerCase().includes('token has expired') ||
+    message.toLowerCase().includes('otp_expired') ||
+    code === 'otp_expired'
+  ) {
+    return 'This verification or reset link has expired. Please request a new one.';
+  }
+  if (
+    message.includes('Failed to fetch') ||
+    message.toLowerCase().includes('network')
+  ) {
+    return 'Network connection error. Please check your internet connection and try again.';
+  }
+  if (message.toLowerCase().includes('password should be at least')) {
+    return 'Password is too short. Please use at least 6 characters.';
+  }
   if (message.toLowerCase().includes('rate limit') || message.includes('over_email_send_rate_limit')) {
-    return 'Supabase email rate limit reached. Please disable "Confirm email" in Supabase Authentication settings to allow instant signups, or wait a few minutes.';
+    return 'Too many attempts right now. Please wait a couple of minutes before trying again.';
   }
   if (message.toLowerCase().includes('provider is not enabled')) {
-    return 'Google Sign-in is not yet enabled in Supabase Authentication -> Providers -> Google.';
+    return 'Google Sign-in is not yet enabled in authentication settings.';
   }
 
   switch (code) {

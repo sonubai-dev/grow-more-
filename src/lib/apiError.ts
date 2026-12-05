@@ -93,7 +93,8 @@ export function toAppError(error: unknown, fallbackMessage = 'An unexpected erro
       errCode === 'unavailable' ||
       rawMessage.includes('client is offline') ||
       rawMessage.includes('network-request-failed') ||
-      rawMessage.includes('Failed to fetch')
+      rawMessage.includes('Failed to fetch') ||
+      rawMessage.includes('NetworkError')
     ) {
       return new AppError(
         'Network Connection Error: Please check your internet connection and try again.',
@@ -102,12 +103,47 @@ export function toAppError(error: unknown, fallbackMessage = 'An unexpected erro
       );
     }
 
-    // Already exists / conflict
-    if (errCode === 'already-exists') {
+    // Supabase JWT expired / unauthorized
+    if (
+      errCode === 'PGRST301' ||
+      rawMessage.toLowerCase().includes('jwt expired') ||
+      rawMessage.toLowerCase().includes('invalid jwt')
+    ) {
       return new AppError(
-        'A record with this identifier already exists.',
+        'Your session has expired. Please sign in again to continue.',
+        401,
+        'UNAUTHORIZED'
+      );
+    }
+
+    // PostgreSQL RLS / permission denied
+    if (errCode === '42501' || rawMessage.toLowerCase().includes('row-level security')) {
+      return new AppError(
+        'You do not have permission to perform this action.',
+        403,
+        'FORBIDDEN'
+      );
+    }
+
+    // PostgreSQL unique constraint / already exists
+    if (
+      errCode === 'already-exists' ||
+      errCode === '23505' ||
+      rawMessage.toLowerCase().includes('duplicate key value')
+    ) {
+      return new AppError(
+        'A record with this identifier already exists. Please use a different value.',
         409,
         'CONFLICT'
+      );
+    }
+
+    // PostgreSQL missing referenced record or not found
+    if (errCode === '23503' || errCode === 'PGRST116') {
+      return new AppError(
+        'The referenced record could not be found.',
+        404,
+        'NOT_FOUND'
       );
     }
 

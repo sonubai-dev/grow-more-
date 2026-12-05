@@ -14,6 +14,7 @@
  */
 
 import { formatEmailPlanLabel, isGrowthOrHigherPlan } from '../lib/trialHelper';
+import { safeParseJson } from '../lib/httpSafe';
 
 export interface SendEmailPayload {
   to: string | string[];
@@ -124,7 +125,7 @@ function getAppOrigin(): string {
   if (typeof window !== 'undefined' && window.location.origin) {
     return window.location.origin;
   }
-  return 'https://ZellonAI-five.vercel.app';
+  return 'https://zellonai.online';
 }
 
 /**
@@ -141,15 +142,15 @@ export async function sendEmail(payload: SendEmailPayload): Promise<{ success: b
       body: JSON.stringify(payload),
     });
 
+    const parsed = await safeParseJson<{ id?: string; error?: string }>(response);
+
     if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      console.warn('[EmailService] Failed to send email via Resend:', errorData);
-      return { success: false, error: errorData.error || `HTTP ${response.status}` };
+      console.warn('[EmailService] Failed to send email via Resend:', parsed.data || parsed.rawText);
+      return { success: false, error: parsed.data?.error || `HTTP ${response.status}` };
     }
 
-    const data = await response.json();
-    console.log('[EmailService] Email sent successfully via Resend:', data.id);
-    return { success: true, id: data.id };
+    console.log('[EmailService] Email sent successfully via Resend:', parsed.data?.id);
+    return { success: true, id: parsed.data?.id };
   } catch (err: any) {
     console.warn('[EmailService] Network error sending email:', err.message);
     return { success: false, error: err.message };

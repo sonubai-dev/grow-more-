@@ -31,6 +31,7 @@ import {
 import { calculateTrialStatus } from '../../lib/trialHelper';
 import { ReviewTemplateGenerator } from '../../components/public/ReviewTemplateGenerator';
 import { ThankYouViralHook } from '../../components/public/ThankYouViralHook';
+import { resolveSafeExternalUrl } from '../../lib/urlSafety';
 
 export const PublicReviewPage: React.FC = () => {
   const params = useParams<{ slug?: string; businessSlug?: string }>();
@@ -208,11 +209,10 @@ export const PublicReviewPage: React.FC = () => {
   const headerAccentColor = business?.headerColor || '#4f46e5';
   const threshold = business?.thresholdRatingForGoogle ?? 4;
   const isGoogleEligible = rating >= threshold;
-  const targetGoogleUrl =
-    business?.googleReviewUrl?.trim() ||
-    (business?.googlePlaceId
-      ? `https://search.google.com/local/writereview?placeid=${business.googlePlaceId}`
-      : 'https://search.google.com/local/writereview');
+  const targetGoogleUrl = resolveSafeExternalUrl(
+    business?.googleReviewUrl,
+    business?.googlePlaceId
+  );
 
   const initials = businessDisplayName
     .trim()

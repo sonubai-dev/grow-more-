@@ -1,20 +1,59 @@
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { safeParseJson } from '../lib/httpSafe';
+
+const RAZORPAY_SCRIPT_SRC = 'https://checkout.razorpay.com/v1/checkout.js';
+let inFlightScriptPromise: Promise<boolean> | null = null;
 
 /**
- * Helper to dynamically load Razorpay Checkout Script
+ * Helper to dynamically load Razorpay Checkout Script with deduplication & timeout.
  */
-export function loadRazorpayScript(): Promise<boolean> {
-  return new Promise((resolve) => {
-    if (typeof window !== 'undefined' && (window as any).Razorpay) {
-      resolve(true);
-      return;
+export function loadRazorpayScript(timeoutMs = 12000): Promise<boolean> {
+  if (typeof window === 'undefined') return Promise.resolve(false);
+  if ((window as any).Razorpay) return Promise.resolve(true);
+  if (inFlightScriptPromise) return inFlightScriptPromise;
+
+  inFlightScriptPromise = new Promise((resolve) => {
+    const existing = document.querySelector<HTMLScriptElement>(
+      `script[src="${RAZORPAY_SCRIPT_SRC}"]`
+    );
+    if (existing && existing.dataset.failed === 'true') {
+      existing.remove();
     }
+
     const script = document.createElement('script');
-    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
-    script.onload = () => resolve(true);
-    script.onerror = () => resolve(false);
+    script.src = RAZORPAY_SCRIPT_SRC;
+    script.async = true;
+
+    let settled = false;
+    const timer = window.setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      script.dataset.failed = 'true';
+      inFlightScriptPromise = null;
+      resolve(false);
+    }, timeoutMs);
+
+    script.onload = () => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      inFlightScriptPromise = null;
+      resolve(Boolean((window as any).Razorpay));
+    };
+
+    script.onerror = () => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      script.dataset.failed = 'true';
+      inFlightScriptPromise = null;
+      resolve(false);
+    };
+
     document.body.appendChild(script);
   });
+
+  return inFlightScriptPromise;
 }
 
 export interface RazorpayOptions {
@@ -123,8 +162,10 @@ export async function initiateRazorpayPayment(params: InitiatePaymentParams): Pr
         });
 
         if (subRes.ok) {
-          const subResData = await subRes.json();
-          paymentData = { ...subResData, isSubscription: true, id: subResData.id };
+          const parsedSub = await safeParseJson(subRes);
+          if (parsedSub.data?.id) {
+            paymentData = { ...parsedSub.data, isSubscription: true, id: parsedSub.data.id };
+          }
         }
       } catch (e) {
         console.warn('Fallback create-subscription failed:', e);
@@ -141,11 +182,13 @@ export async function initiateRazorpayPayment(params: InitiatePaymentParams): Pr
           }),
         });
 
-        if (!orderRes.ok) {
-          const errData = await orderRes.json().catch(() => ({}));
-          throw new Error(errData.error || 'Failed to initialize Razorpay payment.');
+        const parsedOrder = await safeParseJson<{ error?: string }>(orderRes);
+        if (!orderRes.ok || !parsedOrder.data) {
+          throw new Error(
+            parsedOrder.data?.error || 'Failed to initialize Razorpay payment. Please try again.'
+          );
         }
-        paymentData = await orderRes.json();
+        paymentData = parsedOrder.data;
       }
     }
 
@@ -230,11 +273,13 @@ export async function initiateRazorpayPayment(params: InitiatePaymentParams): Pr
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(verifyPayload),
             });
-            const verifyData = await verifyRes.json();
-            if (verifyRes.ok && verifyData.success) {
+            const parsedVerify = await safeParseJson<{ success?: boolean; error?: string }>(verifyRes);
+            if (verifyRes.ok && parsedVerify.data?.success) {
               verified = true;
             } else {
-              params.onError(verifyData.error || 'Payment signature verification failed.');
+              params.onError(
+                parsedVerify.data?.error || 'Payment signature verification failed. Please contact support.'
+              );
               return;
             }
           }

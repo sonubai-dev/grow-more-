@@ -46,7 +46,8 @@ export const PlanUpgradeModal: React.FC<PlanUpgradeModalProps> = ({
     const planName = plan === 'starter' ? 'Starter (₹99)' : 'Growth (₹499)';
     const amountStr = plan === 'starter' ? '₹99 / month' : '₹499 / month';
 
-    await initiateRazorpayPayment({
+    try {
+      await initiateRazorpayPayment({
       planId: plan,
       planName,
       businessId: currentBusiness?.id,
@@ -109,6 +110,10 @@ export const PlanUpgradeModal: React.FC<PlanUpgradeModalProps> = ({
         }).catch(console.warn);
       },
     });
+    } catch (err: any) {
+      setProcessing(false);
+      addToast('error', err?.message || 'Unable to start Razorpay checkout. Please try again.', 'Payment Error');
+    }
   };
 
   return (
