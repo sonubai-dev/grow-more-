@@ -1,4 +1,9 @@
 ﻿User-agent: *
+Allow: /
+Allow: /blog
+Allow: /blog/
+Allow: /partner
+Allow: /llms.txt
 Disallow: /dashboard/
 Disallow: /admin/
 Disallow: /settings/

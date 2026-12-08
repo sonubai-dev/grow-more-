@@ -2,17 +2,14 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import {
   isBusinessPaidActive,
   logAdminAuditEvent,
-  requireSuperAdmin,
-  setAdminCorsHeaders,
-} from '../../lib/server/adminAuth.js';
+  VerifiedAdminContext,
+} from '../adminAuth.js';
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
-  if (!setAdminCorsHeaders(res, 'GET,POST,OPTIONS', req)) return;
-  if (req.method === 'OPTIONS') return res.status(200).end();
-
-  const admin = await requireSuperAdmin(req, res);
-  if (!admin) return;
-
+export async function handleAdminShops(
+  req: VercelRequest,
+  res: VercelResponse,
+  admin: VerifiedAdminContext
+) {
   const { adminClient } = admin;
 
   if (req.method === 'GET') {

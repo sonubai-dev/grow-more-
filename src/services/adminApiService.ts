@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import type { BlogPost } from './blogService';
 
 export class AdminForbiddenError extends Error {
   public readonly status: number;
@@ -242,5 +243,58 @@ export const adminApiService = {
       webhookLogs: AdminWebhookLogRow[];
       auditLogs: AdminAuditLogRow[];
     }>(`/api/admin/logs?status=${encodeURIComponent(status)}`, { method: 'GET' });
+  },
+
+  async getBlogs(): Promise<{ blogs: BlogPost[] }> {
+    return adminFetch<{ blogs: BlogPost[] }>('/api/admin/blogs', { method: 'GET' });
+  },
+
+  async createBlog(payload: {
+    title: string;
+    slug: string;
+    excerpt: string;
+    content: string;
+    coverImage?: string | null;
+    category: string;
+    tags: string[];
+    authorName?: string;
+    isPublished: boolean;
+  }): Promise<{ success: boolean; blog: BlogPost }> {
+    return adminFetch<{ success: boolean; blog: BlogPost }>('/api/admin/blogs', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async updateBlog(
+    id: string,
+    payload: Partial<{
+      title: string;
+      slug: string;
+      excerpt: string;
+      content: string;
+      coverImage: string | null;
+      category: string;
+      tags: string[];
+      authorName: string;
+      isPublished: boolean;
+    }>
+  ): Promise<{ success: boolean; blog: BlogPost }> {
+    return adminFetch<{ success: boolean; blog: BlogPost }>(
+      `/api/admin/blogs/${encodeURIComponent(id)}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      }
+    );
+  },
+
+  async deleteBlog(id: string): Promise<{ success: boolean; id: string }> {
+    return adminFetch<{ success: boolean; id: string }>(
+      `/api/admin/blogs/${encodeURIComponent(id)}`,
+      {
+        method: 'DELETE',
+      }
+    );
   },
 };

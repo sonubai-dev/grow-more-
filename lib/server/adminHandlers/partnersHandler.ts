@@ -2,18 +2,15 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import {
   escapeHtml,
   logAdminAuditEvent,
-  requireSuperAdmin,
   sendServerResendEmail,
-  setAdminCorsHeaders,
-} from '../../lib/server/adminAuth.js';
+  VerifiedAdminContext,
+} from '../adminAuth.js';
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
-  if (!setAdminCorsHeaders(res, 'GET,POST,OPTIONS', req)) return;
-  if (req.method === 'OPTIONS') return res.status(200).end();
-
-  const admin = await requireSuperAdmin(req, res);
-  if (!admin) return;
-
+export async function handleAdminPartners(
+  req: VercelRequest,
+  res: VercelResponse,
+  admin: VerifiedAdminContext
+) {
   const { adminClient } = admin;
 
   if (req.method === 'GET') {
@@ -133,7 +130,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         },
       });
 
-      // Notify partner if manually approved & credited
       if (action === 'approve' && updatedReferral?.partner_id) {
         const { data: partnerRow } = await adminClient
           .from('partners')

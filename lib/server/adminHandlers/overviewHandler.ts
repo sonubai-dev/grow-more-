@@ -2,17 +2,15 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import {
   estimatePlanMrrInr,
   isBusinessPaidActive,
-  requireSuperAdmin,
-  setAdminCorsHeaders,
-} from '../../lib/server/adminAuth.js';
+  VerifiedAdminContext,
+} from '../adminAuth.js';
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
-  if (!setAdminCorsHeaders(res, 'GET,OPTIONS', req)) return;
-  if (req.method === 'OPTIONS') return res.status(200).end();
+export async function handleAdminOverview(
+  req: VercelRequest,
+  res: VercelResponse,
+  admin: VerifiedAdminContext
+) {
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method Not Allowed' });
-
-  const admin = await requireSuperAdmin(req, res);
-  if (!admin) return;
 
   if (req.query.verifyOnly === '1') {
     return res.status(200).json({

@@ -19,6 +19,7 @@ import {
   Users,
   Wallet,
   Activity,
+  FileText,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { calculateTrialStatus, formatPlanName, getPlanLocationLimit } from '../../lib/trialHelper';
@@ -52,6 +53,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isAdmin = false, onCloseMobile
     { label: 'Shops & Subscriptions', path: '/admin/shops', icon: Building2 },
     { label: 'Partners & Referrals', path: '/admin/partners', icon: Users },
     { label: 'UPI Payouts', path: '/admin/payouts', icon: Wallet },
+    { label: 'Blogs CMS', path: '/admin/blogs', icon: FileText },
     { label: 'Webhook Logs', path: '/admin/logs', icon: Activity },
     { label: 'All Feedback Stream', path: '/admin/feedback', icon: MessageSquare },
     { label: 'System Settings', path: '/admin/settings', icon: Settings },

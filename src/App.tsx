@@ -25,6 +25,8 @@ const SignupPage = lazyWithRetry(() => import('./pages/public/SignupPage').then(
 const ForgotPasswordPage = lazyWithRetry(() => import('./pages/public/ForgotPasswordPage').then(m => ({ default: m.ForgotPasswordPage })));
 const PublicReviewPage = lazyWithRetry(() => import('./pages/public/PublicReviewPage').then(m => ({ default: m.PublicReviewPage })));
 const PartnerDashboardPage = lazyWithRetry(() => import('./pages/partner/PartnerDashboardPage').then(m => ({ default: m.PartnerDashboardPage })));
+const BlogListPage = lazyWithRetry(() => import('./pages/public/BlogListPage').then(m => ({ default: m.BlogListPage })));
+const BlogPostPage = lazyWithRetry(() => import('./pages/public/BlogPostPage').then(m => ({ default: m.BlogPostPage })));
 const NotFoundPage = lazyWithRetry(() => import('./pages/public/NotFoundPage').then(m => ({ default: m.NotFoundPage })));
 
 // Lazy Loaded Legal & Compliance Pages
@@ -47,6 +49,7 @@ const AdminDashboardPage = lazyWithRetry(() => import('./pages/admin/AdminDashbo
 const AdminShopsPage = lazyWithRetry(() => import('./pages/admin/AdminShopsPage').then(m => ({ default: m.AdminShopsPage })));
 const AdminPartnersPage = lazyWithRetry(() => import('./pages/admin/AdminPartnersPage').then(m => ({ default: m.AdminPartnersPage })));
 const AdminPayoutsPage = lazyWithRetry(() => import('./pages/admin/AdminPayoutsPage').then(m => ({ default: m.AdminPayoutsPage })));
+const AdminBlogsPage = lazyWithRetry(() => import('./pages/admin/AdminBlogsPage').then(m => ({ default: m.AdminBlogsPage })));
 const AdminLogsPage = lazyWithRetry(() => import('./pages/admin/AdminLogsPage').then(m => ({ default: m.AdminLogsPage })));
 const AdminFeedbackPage = lazyWithRetry(() => import('./pages/admin/AdminFeedbackPage').then(m => ({ default: m.AdminFeedbackPage })));
 const AdminSettingsPage = lazyWithRetry(() => import('./pages/admin/AdminSettingsPage').then(m => ({ default: m.AdminSettingsPage })));
@@ -80,6 +83,8 @@ export default function App() {
                 <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                 <Route path="/r/:slug" element={<PublicReviewPage />} />
                 <Route path="/r" element={<PublicReviewPage />} />
+                <Route path="/blog" element={<BlogListPage />} />
+                <Route path="/blog/:slug" element={<BlogPostPage />} />
                 <Route path="/partner" element={<PartnerDashboardPage />} />
 
                 {/* Security & Legal Pages */}
@@ -127,6 +132,7 @@ export default function App() {
                   <Route path="shops" element={<AdminShopsPage />} />
                   <Route path="partners" element={<AdminPartnersPage />} />
                   <Route path="payouts" element={<AdminPayoutsPage />} />
+                  <Route path="blogs" element={<AdminBlogsPage />} />
                   <Route path="logs" element={<AdminLogsPage />} />
                   <Route path="businesses" element={<AdminShopsPage />} />
                   <Route path="feedback" element={<AdminFeedbackPage />} />

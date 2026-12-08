@@ -38,6 +38,18 @@
   ],
   "rewrites": [
     {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
+    },
+    {
+      "source": "/llms.txt",
+      "destination": "/api/llms"
+    },
+    {
+      "source": "/api/admin/(.*)",
+      "destination": "/api/admin?route=$1"
+    },
+    {
       "source": "/api/(.*)",
       "destination": "/api/$1"
     },
