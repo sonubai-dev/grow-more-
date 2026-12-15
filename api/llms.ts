@@ -40,7 +40,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const markdown = `# ZellonAI (zellonai.online)
 
-> Customer Feedback & Smart Google Review Growth SaaS for Indian Local Businesses, Clinics, Cafes, Salons, and Retail Shops — plus a UPI-powered Student & Freelancer Partner Program.
+> Customer Feedback & Smart Google Review Growth SaaS for Indian Local Businesses, Clinics, Cafes, Salons, and Retail Shops — plus a UPI-powered 5-Month Recurring Student & Freelancer Partner Program.
 
 ZellonAI helps Indian shopkeepers turn everyday billing-counter footfall into 5-star Google Maps reviews using printable A5/A4 Review QR standees placed beside their UPI scanner, while routing 1–3 star complaints to a private resolution dashboard so business owners can resolve customer issues before they hurt public Google ratings.
 
@@ -52,9 +52,11 @@ ZellonAI helps Indian shopkeepers turn everyday billing-counter footfall into 5-
   - **Starter Plan (₹99/month)**: 1 business location, unlimited QR scans, smart review routing, analytics.
   - **Growth Plan (₹499/month)**: Up to 3 business locations + instant low-rating email alerts via Resend.
 
-## Student & Freelancer Partner Program
+## Student & Freelancer Partner Program (5-Month Recurring)
 - College students and freelancers can sign up free at [Partner Portal](https://zellonai.online/partner) to receive a unique referral code (\`https://zellonai.online/?ref=CODE\`).
-- **Commission Rule**: Partners earn **₹50** whenever a referred business activates a paid subscription (₹99 Starter or ₹499 Growth) verified via Razorpay webhook — not for free signups alone.
+- **Commission Rule**: Partners earn recurring commissions for up to **5 paid billing months** per active shop (not for free trial signups):
+  - **₹99 Starter Plan Referral**: **₹50/month × 5 months** (up to ₹250 per shop).
+  - **₹499 Growth Plan Referral**: **50% revenue share/month × 5 months** (₹249.50/month, up to ₹1,247.50 per shop).
 - **Payouts**: Direct UPI payouts once available balance reaches ₹200.
 
 ## Core Links

@@ -212,7 +212,22 @@ export interface PartnerReferral {
   referredBusinessName: string;
   status: ReferralStatus;
   commissionAmount: number;
+  totalCommissionEarned: number;
+  rewardedMonthsCount: number;
+  lastPlan?: string | null;
   creditedAt?: string | null;
+  createdAt: string;
+}
+
+export interface PartnerCommissionLedgerEntry {
+  id: string;
+  referralId: string;
+  partnerId: string;
+  businessId?: string | null;
+  monthNumber: number;
+  plan: string;
+  amountPaid: number;
+  commissionAmount: number;
   createdAt: string;
 }
 
@@ -238,5 +253,6 @@ export interface PartnerDashboardData {
   partner: PartnerProfile;
   referrals: PartnerReferral[];
   payoutRequests: PartnerPayoutRequest[];
+  ledgerEntries?: PartnerCommissionLedgerEntry[];
   stats: PartnerDashboardStats;
 }

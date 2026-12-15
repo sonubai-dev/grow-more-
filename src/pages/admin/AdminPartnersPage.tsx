@@ -88,7 +88,7 @@ export const AdminPartnersPage: React.FC = () => {
   ) => {
     const confirmText =
       action === 'approve'
-        ? `Approve & credit ₹${referral.commissionAmount} to ${referral.partnerName || referral.partnerEmail || referral.partnerCode}?`
+        ? `Approve & credit the next recurring cycle (${Math.min(5, (referral.rewardedMonthsCount || 0) + 1)}/5) to ${referral.partnerName || referral.partnerEmail || referral.partnerCode}?`
         : `Reject this referral (${referral.referredBusinessName})?`;
 
     if (!window.confirm(confirmText)) return;
@@ -102,7 +102,7 @@ export const AdminPartnersPage: React.FC = () => {
       addToast(
         'success',
         action === 'approve'
-          ? `Referral approved and ₹${referral.commissionAmount} credited!`
+          ? 'Referral billing cycle approved and partner commission credited!'
           : 'Referral marked as rejected.'
       );
       await loadData();
@@ -311,28 +311,35 @@ export const AdminPartnersPage: React.FC = () => {
                       </td>
 
                       <td className="py-3.5 px-4">
-                        <Badge
-                          variant={
-                            ref.status === 'subscribed_paid'
-                              ? 'success'
+                        <div className="space-y-1">
+                          <Badge
+                            variant={
+                              ref.status === 'subscribed_paid'
+                                ? 'success'
+                                : ref.status === 'rejected'
+                                ? 'danger'
+                                : 'warning'
+                            }
+                            size="sm"
+                          >
+                            {ref.status === 'subscribed_paid'
+                              ? `Paid • Month ${Math.min(5, ref.rewardedMonthsCount || 1)}/5`
                               : ref.status === 'rejected'
-                              ? 'danger'
-                              : 'warning'
-                          }
-                          size="sm"
-                        >
-                          {ref.status === 'subscribed_paid'
-                            ? 'Paid Active'
-                            : ref.status === 'rejected'
-                            ? 'Rejected'
-                            : 'Signed Up (Free)'}
-                        </Badge>
+                              ? 'Rejected'
+                              : 'Signed Up (0/5)'}
+                          </Badge>
+                          {ref.lastPlan && (
+                            <div className="text-[11px] text-slate-500 capitalize">
+                              Plan: {ref.lastPlan}
+                            </div>
+                          )}
+                        </div>
                       </td>
 
                       <td className="py-3.5 px-4 font-semibold text-slate-800">
                         <span className="inline-flex items-center">
                           <IndianRupee className="w-3.5 h-3.5 mr-0.5" />
-                          {ref.commissionAmount}
+                          {ref.totalCommissionEarned ?? ref.commissionAmount}
                         </span>
                       </td>
 
@@ -348,20 +355,23 @@ export const AdminPartnersPage: React.FC = () => {
 
                       <td className="py-3.5 px-4 text-right">
                         <div className="inline-flex items-center justify-end gap-2">
-                          {ref.status !== 'subscribed_paid' && (
-                            <Button
-                              size="sm"
-                              variant="success"
-                              leftIcon={<CheckCircle2 className="w-3.5 h-3.5" />}
-                              isLoading={processingId === ref.id}
-                              disabled={processingId !== null}
-                              onClick={() => handleReferralAction(ref, 'approve')}
-                            >
-                              Approve & Credit ₹{ref.commissionAmount}
-                            </Button>
-                          )}
+                          {(ref.rewardedMonthsCount ?? (ref.status === 'subscribed_paid' ? 1 : 0)) < 5 &&
+                            ref.status !== 'rejected' && (
+                              <Button
+                                size="sm"
+                                variant="success"
+                                leftIcon={<CheckCircle2 className="w-3.5 h-3.5" />}
+                                isLoading={processingId === ref.id}
+                                disabled={processingId !== null}
+                                onClick={() => handleReferralAction(ref, 'approve')}
+                              >
+                                Credit Month{' '}
+                                {(ref.rewardedMonthsCount ?? (ref.status === 'subscribed_paid' ? 1 : 0)) + 1}
+                                /5
+                              </Button>
+                            )}
 
-                          {ref.status !== 'rejected' && ref.status !== 'subscribed_paid' && (
+                          {ref.status === 'signed_up' && (
                             <Button
                               size="sm"
                               variant="danger"
@@ -374,12 +384,9 @@ export const AdminPartnersPage: React.FC = () => {
                             </Button>
                           )}
 
-                          {ref.status === 'subscribed_paid' && (
+                          {(ref.rewardedMonthsCount ?? 0) >= 5 && (
                             <span className="text-xs font-medium text-emerald-700">
-                              Credited{' '}
-                              {ref.creditedAt
-                                ? new Date(ref.creditedAt).toLocaleDateString('en-IN')
-                                : ''}
+                              Completed (5/5)
                             </span>
                           )}
                         </div>

@@ -136,7 +136,7 @@ export const Navbar: React.FC = () => {
               onClick={() => setMobileMenuOpen(false)}
               className="px-3 py-2 rounded-lg text-emerald-700 bg-emerald-50/70 font-semibold hover:bg-emerald-50 transition-colors"
             >
-              Partner Program (Earn ₹50)
+              Partner Program (5-Mo Recurring)
             </Link>
           </div>
 

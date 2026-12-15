@@ -83,6 +83,9 @@ export interface AdminReferralRow {
   referredBusinessName: string;
   status: 'signed_up' | 'subscribed_paid' | 'rejected';
   commissionAmount: number;
+  totalCommissionEarned?: number;
+  rewardedMonthsCount?: number;
+  lastPlan?: string | null;
   creditedAt: string | null;
   createdAt: string;
 }

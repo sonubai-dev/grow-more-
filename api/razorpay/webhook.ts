@@ -1,6 +1,15 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import crypto from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
+import {
+  calculateRecurringPartnerCommission,
+  extractRazorpayPaymentAmountInr,
+  extractRazorpayUniquePaymentId,
+  formatInrAmount,
+  isMandateVerificationCharge,
+  MAX_RECURRING_COMMISSION_MONTHS,
+  normalizePlanName,
+} from '../../lib/server/partnerCommission.js';
 
 export const config = {
   api: {
@@ -61,27 +70,41 @@ export function buildPartnerEarnedEmailContent(params: {
   partnerName?: string;
   shopName: string;
   commissionAmount?: number;
+  monthNumber?: number;
+  plan?: string;
   availableBalance: number;
   totalEarned: number;
   partnerDashboardUrl?: string;
 }): { subject: string; html: string } {
-  const commission = Number(params.commissionAmount || 50);
+  const commission = Number(params.commissionAmount ?? 50);
+  const commissionDisplay = formatInrAmount(commission);
+  const availableDisplay = formatInrAmount(params.availableBalance);
+  const totalEarnedDisplay = formatInrAmount(params.totalEarned);
+  const monthNumber = Number(params.monthNumber || 1);
+  const normalizedPlan = normalizePlanName(params.plan, commission > 50 ? 499 : 99);
+  const planDisplay =
+    normalizedPlan === 'growth'
+      ? 'Growth Plan (₹499/mo • 50% share)'
+      : normalizedPlan === 'enterprise'
+        ? 'Enterprise Plan (50% share)'
+        : 'Starter Plan (₹99/mo • ₹50 share)';
+  const monthSuffix = monthNumber > 1 ? ` (Month ${monthNumber}/${MAX_RECURRING_COMMISSION_MONTHS})` : '';
   const dashboardUrl = params.partnerDashboardUrl || 'https://zellonai.online/partner';
   const greetingName = escapeHtml(params.partnerName?.trim() || 'Partner');
   const shopName = escapeHtml(params.shopName?.trim() || 'A referred shop');
 
   return {
-    subject: '🎉 You just earned ₹50 on ZellonAI!',
+    subject: `🎉 You just earned ₹${commissionDisplay} on ZellonAI!${monthSuffix}`,
     html: `
       <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 24px auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden;">
         <div style="background: linear-gradient(135deg, #059669 0%, #10b981 100%); padding: 28px 24px; text-align: center; color: #ffffff;">
-          <h1 style="margin: 0; font-size: 22px; font-weight: 800;">🎉 You just earned ₹${commission}!</h1>
-          <p style="margin: 6px 0 0; font-size: 13px; color: #d1fae5;">ZellonAI Partner Referral Commission Credited</p>
+          <h1 style="margin: 0; font-size: 22px; font-weight: 800;">🎉 You just earned ₹${commissionDisplay}!</h1>
+          <p style="margin: 6px 0 0; font-size: 13px; color: #d1fae5;">Recurring Commission • Month ${monthNumber} of ${MAX_RECURRING_COMMISSION_MONTHS}</p>
         </div>
         <div style="padding: 28px 24px; color: #1e293b;">
           <p style="margin: 0 0 12px; font-size: 16px; font-weight: 700;">Hi ${greetingName},</p>
           <p style="margin: 0 0 20px; font-size: 14px; line-height: 1.6; color: #475569;">
-            Great news! <strong>${shopName}</strong> just activated their paid ZellonAI subscription using your referral link, and <strong>₹${commission}</strong> has been credited to your Partner account.
+            Great news! <strong>${shopName}</strong> completed billing cycle <strong>Month ${monthNumber} of ${MAX_RECURRING_COMMISSION_MONTHS}</strong> using your referral link, and <strong>₹${commissionDisplay}</strong> has been credited to your Partner account.
           </p>
           <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 24px;">
             <div style="display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #e2e8f0; font-size: 14px;">
@@ -89,16 +112,20 @@ export function buildPartnerEarnedEmailContent(params: {
               <strong style="color: #0f172a;">${shopName}</strong>
             </div>
             <div style="display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #e2e8f0; font-size: 14px;">
+              <span style="color: #64748b;">Plan &amp; Cycle</span>
+              <strong style="color: #0f172a;">${escapeHtml(planDisplay)} (Month ${monthNumber}/${MAX_RECURRING_COMMISSION_MONTHS})</strong>
+            </div>
+            <div style="display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #e2e8f0; font-size: 14px;">
               <span style="color: #64748b;">Commission Credited</span>
-              <strong style="color: #059669;">+₹${commission}</strong>
+              <strong style="color: #059669;">+₹${commissionDisplay}</strong>
             </div>
             <div style="display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #e2e8f0; font-size: 14px;">
               <span style="color: #64748b;">Available Balance</span>
-              <strong style="color: #4f46e5;">₹${params.availableBalance}</strong>
+              <strong style="color: #4f46e5;">₹${availableDisplay}</strong>
             </div>
             <div style="display: flex; justify-content: space-between; padding: 6px 0; font-size: 14px;">
               <span style="color: #64748b;">Lifetime Earnings</span>
-              <strong style="color: #0f172a;">₹${params.totalEarned}</strong>
+              <strong style="color: #0f172a;">₹${totalEarnedDisplay}</strong>
             </div>
           </div>
           <div style="text-align: center; margin: 24px 0 8px;">
@@ -108,7 +135,7 @@ export function buildPartnerEarnedEmailContent(params: {
           </div>
         </div>
         <div style="background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 16px; text-align: center; font-size: 12px; color: #94a3b8;">
-          ZellonAI Partner Program • Request UPI payout once your available balance reaches ₹200.
+          ZellonAI 5-Month Partner Program • Request UPI payout once your available balance reaches ₹200.
         </div>
       </div>
     `,
@@ -176,9 +203,15 @@ async function processReferralCommission(params: {
   ownerId?: string;
   ownerEmail?: string;
   businessName?: string;
+  plan?: string;
+  amountPaidInr?: number;
+  externalPaymentId?: string | null;
+  eventType?: string;
 }): Promise<{
   credited: boolean;
   shouldNotify: boolean;
+  monthNumber: number;
+  plan: string;
   partnerEmail?: string;
   partnerName?: string;
   shopName: string;
@@ -186,12 +219,29 @@ async function processReferralCommission(params: {
   totalEarned: number;
   availableBalance: number;
 } | null> {
-  const { supabase, businessId, ownerId, ownerEmail, businessName } = params;
+  const {
+    supabase,
+    businessId,
+    ownerId,
+    ownerEmail,
+    businessName,
+    plan,
+    amountPaidInr,
+    externalPaymentId,
+    eventType,
+  } = params;
 
-  // 1. Primary atomic path: SECURITY DEFINER RPC (handles concurrency & trigger races)
+  const normalizedPlan = normalizePlanName(plan, amountPaidInr);
+  const expectedCommission = calculateRecurringPartnerCommission(normalizedPlan, amountPaidInr);
+
+  // 1. Primary atomic path: SECURITY DEFINER RPC (handles concurrency, 5-month cap & ledger deduplication)
   const { data: rpcRows, error: rpcErr } = await supabase.rpc('claim_referral_commission_for_webhook', {
     p_business_id: businessId || null,
     p_owner_email: ownerEmail || null,
+    p_plan: normalizedPlan,
+    p_amount_paid: amountPaidInr || null,
+    p_payment_id: externalPaymentId || null,
+    p_event_type: eventType || 'razorpay_webhook',
   });
 
   if (!rpcErr && Array.isArray(rpcRows) && rpcRows.length > 0) {
@@ -199,10 +249,12 @@ async function processReferralCommission(params: {
     return {
       credited: Boolean(row.credited),
       shouldNotify: Boolean(row.should_notify),
+      monthNumber: Number(row.month_number || 1),
+      plan: String(row.plan || normalizedPlan),
       partnerEmail: row.partner_email || '',
       partnerName: row.partner_name || 'Partner',
       shopName: row.business_name || businessName || 'A referred shop',
-      commissionAmount: Number(row.commission_amount ?? 50),
+      commissionAmount: Number(row.commission_amount ?? expectedCommission),
       totalEarned: Number(row.total_earned ?? 0),
       availableBalance: Number(row.available_balance ?? 0),
     };
@@ -210,9 +262,22 @@ async function processReferralCommission(params: {
 
   if (rpcErr && rpcErr.code !== '42883' && rpcErr.code !== 'PGRST202') {
     console.error('[Razorpay Webhook] RPC claim_referral_commission_for_webhook error:', rpcErr);
+    return null;
   }
 
-  // 2. Safe conditional fallback if RPC hasn't been deployed yet
+  // 2. Safe conditional fallback if Migration 005 RPC hasn't been deployed yet
+  if (externalPaymentId) {
+    const { data: existingLedger } = await supabase
+      .from('partner_commission_ledger')
+      .select('id')
+      .eq('razorpay_event_id', externalPaymentId)
+      .maybeSingle();
+
+    if (existingLedger) {
+      return null;
+    }
+  }
+
   const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const validBizUuid = businessId && uuidRegex.test(businessId) ? businessId : '';
   const validOwnerUuid = ownerId && uuidRegex.test(ownerId) ? ownerId : '';
@@ -220,7 +285,7 @@ async function processReferralCommission(params: {
   let referralQuery = supabase
     .from('referrals')
     .select('*')
-    .eq('status', 'signed_up');
+    .in('status', ['signed_up', 'subscribed_paid']);
 
   if (validBizUuid && validOwnerUuid) {
     referralQuery = referralQuery.or(`referred_business_id.eq.${validBizUuid},referred_user_id.eq.${validOwnerUuid}`);
@@ -232,41 +297,52 @@ async function processReferralCommission(params: {
     return null;
   }
 
-  const { data: pendingRef, error: findErr } = await referralQuery
+  const { data: targetRef, error: findErr } = await referralQuery
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle();
 
-  if (findErr || !pendingRef) {
+  if (findErr || !targetRef) {
     if (findErr) {
       console.warn('[Razorpay Webhook] Fallback referral lookup error:', findErr.message);
     }
     return null;
   }
 
+  const currentMonths = Number(targetRef.rewarded_months_count || (targetRef.status === 'subscribed_paid' ? 1 : 0));
+  if (currentMonths >= MAX_RECURRING_COMMISSION_MONTHS) {
+    return null;
+  }
+
+  const nextMonth = currentMonths + 1;
   const nowIso = new Date().toISOString();
+  const nextTotalForRef = Number(targetRef.total_commission_earned || 0) + expectedCommission;
+
   const { data: updatedRef, error: updateRefErr } = await supabase
     .from('referrals')
     .update({
       status: 'subscribed_paid',
-      referred_business_id: pendingRef.referred_business_id || businessId || null,
-      referred_business_name: businessName || pendingRef.referred_business_name || 'A referred shop',
-      credited_at: nowIso,
+      referred_business_id: targetRef.referred_business_id || businessId || null,
+      referred_business_name: businessName || targetRef.referred_business_name || 'A referred shop',
+      commission_amount: expectedCommission,
+      total_commission_earned: nextTotalForRef,
+      rewarded_months_count: nextMonth,
+      last_plan: normalizedPlan,
+      credited_at: targetRef.credited_at || nowIso,
       partner_notified_at: nowIso,
     })
-    .eq('id', pendingRef.id)
-    .eq('status', 'signed_up')
+    .eq('id', targetRef.id)
+    .lt('rewarded_months_count', MAX_RECURRING_COMMISSION_MONTHS)
     .select()
     .maybeSingle();
 
   if (updateRefErr || !updatedRef) {
     if (updateRefErr) {
-      console.error('[Razorpay Webhook] Failed to transition referral to subscribed_paid:', updateRefErr);
+      console.error('[Razorpay Webhook] Failed updating referral cycle:', updateRefErr.message);
     }
     return null;
   }
 
-  const commission = Number(updatedRef.commission_amount ?? 50);
   const { data: partnerRow, error: partnerFindErr } = await supabase
     .from('partners')
     .select('*')
@@ -278,8 +354,8 @@ async function processReferralCommission(params: {
     return null;
   }
 
-  const nextTotalEarned = Number(partnerRow.total_earned || 0) + commission;
-  const nextPendingPayout = Number(partnerRow.pending_payout || 0) + commission;
+  const nextTotalEarned = Number((Number(partnerRow.total_earned || 0) + expectedCommission).toFixed(2));
+  const nextPendingPayout = Number((Number(partnerRow.pending_payout || 0) + expectedCommission).toFixed(2));
 
   const { error: partnerUpdateErr } = await supabase
     .from('partners')
@@ -297,10 +373,12 @@ async function processReferralCommission(params: {
   return {
     credited: true,
     shouldNotify: true,
+    monthNumber: nextMonth,
+    plan: normalizedPlan,
     partnerEmail: partnerRow.email || '',
     partnerName: partnerRow.full_name || 'Partner',
     shopName: updatedRef.referred_business_name || businessName || 'A referred shop',
-    commissionAmount: commission,
+    commissionAmount: expectedCommission,
     totalEarned: nextTotalEarned,
     availableBalance: nextPendingPayout,
   };
@@ -466,15 +544,21 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         customerEmail = updatedBiz.email;
       }
 
-      // Trigger idempotent ₹50 Partner Commission on paid activation/capture events
-      if (PAID_WEBHOOK_EVENTS.has(eventType)) {
+      // Trigger idempotent 5-month recurring Partner Commission (₹50 on ₹99, 50% on ₹499)
+      if (PAID_WEBHOOK_EVENTS.has(eventType) && !isMandateVerificationCharge(eventType, payload)) {
         try {
+          const amountPaidInr = extractRazorpayPaymentAmountInr(payload, plan);
+          const externalPaymentId = extractRazorpayUniquePaymentId(eventType, payload);
           const commissionResult = await processReferralCommission({
             supabase,
             businessId: resolvedBusinessId || undefined,
             ownerId: updatedBiz?.owner_id || undefined,
             ownerEmail: customerEmail || undefined,
             businessName: resolvedShopName,
+            plan,
+            amountPaidInr,
+            externalPaymentId,
+            eventType,
           });
 
           if (commissionResult?.shouldNotify && commissionResult.partnerEmail) {
@@ -483,6 +567,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
               partnerName: commissionResult.partnerName,
               shopName: commissionResult.shopName,
               commissionAmount: commissionResult.commissionAmount,
+              monthNumber: commissionResult.monthNumber,
+              plan: commissionResult.plan,
               availableBalance: commissionResult.availableBalance,
               totalEarned: commissionResult.totalEarned,
               partnerDashboardUrl: `${appOrigin}/partner`,

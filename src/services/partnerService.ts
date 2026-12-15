@@ -1,6 +1,7 @@
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { toAppError } from '../lib/apiError';
 import {
+  PartnerCommissionLedgerEntry,
   PartnerDashboardData,
   PartnerPayoutRequest,
   PartnerProfile,
@@ -8,7 +9,36 @@ import {
 } from '../types';
 
 export const PARTNER_COMMISSION_INR = 50;
+export const GROWTH_COMMISSION_RATE = 0.5;
+export const GROWTH_PLAN_COMMISSION_INR = 249.5;
+export const MAX_RECURRING_MONTHS = 5;
 export const MIN_PAYOUT_AMOUNT_INR = 200;
+
+export function formatPartnerCurrency(amount: number): string {
+  const num = Number(amount || 0);
+  return Number.isInteger(num)
+    ? num.toLocaleString('en-IN')
+    : num.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+export function calculateCommissionForPlan(plan?: string | null, amountPaidInr?: number | null): number {
+  const cleanPaid =
+    typeof amountPaidInr === 'number' && Number.isFinite(amountPaidInr) && amountPaidInr > 0
+      ? Number(amountPaidInr.toFixed(2))
+      : null;
+
+  if (cleanPaid !== null && cleanPaid >= 400) {
+    return Number((cleanPaid * GROWTH_COMMISSION_RATE).toFixed(2));
+  }
+
+  const normalized = String(plan || 'starter').toLowerCase();
+  if (normalized.includes('growth') || normalized.includes('499') || normalized.includes('enterprise')) {
+    const base = cleanPaid ?? (normalized.includes('enterprise') ? 1499 : 499);
+    return Number((base * GROWTH_COMMISSION_RATE).toFixed(2));
+  }
+
+  return PARTNER_COMMISSION_INR;
+}
 
 export const PARTNER_SCHEMA_MISSING_MSG =
   'Partner database tables (public.partners) are not set up in Supabase yet. Please run supabase/migrations/001_referral_partner_program.sql in your Supabase Dashboard SQL Editor, then click Retry.';
@@ -108,15 +138,41 @@ function mapPartnerRow(
 }
 
 function mapReferralRow(row: any): PartnerReferral {
+  const status = row.status || 'signed_up';
+  const commissionAmount = Number(row.commission_amount ?? PARTNER_COMMISSION_INR);
+  const rewardedMonthsCount = Number(
+    row.rewarded_months_count ?? (status === 'subscribed_paid' ? 1 : 0)
+  );
+  const totalCommissionEarned = Number(
+    row.total_commission_earned ?? (status === 'subscribed_paid' ? commissionAmount : 0)
+  );
+
   return {
     id: row.id,
     partnerId: row.partner_id,
     referredUserId: row.referred_user_id || null,
     referredBusinessId: row.referred_business_id || null,
     referredBusinessName: row.referred_business_name || 'New Business',
-    status: row.status || 'signed_up',
-    commissionAmount: Number(row.commission_amount ?? PARTNER_COMMISSION_INR),
+    status,
+    commissionAmount,
+    totalCommissionEarned,
+    rewardedMonthsCount,
+    lastPlan: row.last_plan || null,
     creditedAt: row.credited_at || null,
+    createdAt: row.created_at,
+  };
+}
+
+function mapLedgerRow(row: any): PartnerCommissionLedgerEntry {
+  return {
+    id: row.id,
+    referralId: row.referral_id,
+    partnerId: row.partner_id,
+    businessId: row.business_id || null,
+    monthNumber: Number(row.month_number || 1),
+    plan: row.plan || 'starter',
+    amountPaid: Number(row.amount_paid || 0),
+    commissionAmount: Number(row.commission_amount || 0),
     createdAt: row.created_at,
   };
 }
@@ -253,7 +309,7 @@ export async function getPartnerDashboardData(userId?: string): Promise<PartnerD
   }
   if (!partnerRow) return null;
 
-  const [referralsRes, payoutsRes] = await Promise.all([
+  const [referralsRes, payoutsRes, ledgerRes] = await Promise.all([
     supabase
       .from('referrals')
       .select('*')
@@ -264,6 +320,12 @@ export async function getPartnerDashboardData(userId?: string): Promise<PartnerD
       .select('*')
       .eq('partner_id', partnerRow.id)
       .order('created_at', { ascending: false }),
+    supabase
+      .from('partner_commission_ledger')
+      .select('*')
+      .eq('partner_id', partnerRow.id)
+      .order('created_at', { ascending: false })
+      .limit(50),
   ]);
 
   if (referralsRes.error) {
@@ -275,6 +337,7 @@ export async function getPartnerDashboardData(userId?: string): Promise<PartnerD
 
   const referrals = (referralsRes.data || []).map(mapReferralRow);
   const payoutRequests = (payoutsRes.data || []).map(mapPayoutRequestRow);
+  const ledgerEntries = !ledgerRes.error ? (ledgerRes.data || []).map(mapLedgerRow) : [];
   const partner = mapPartnerRow(partnerRow, payoutRequests);
 
   const pendingPayout = payoutRequests
@@ -288,6 +351,7 @@ export async function getPartnerDashboardData(userId?: string): Promise<PartnerD
     },
     referrals,
     payoutRequests,
+    ledgerEntries,
     stats: {
       totalSignups: referrals.length,
       activePaidBusinesses: referrals.filter((r) => r.status === 'subscribed_paid').length,

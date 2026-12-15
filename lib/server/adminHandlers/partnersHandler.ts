@@ -85,6 +85,13 @@ export async function handleAdminPartners(
           referredBusinessName: r.referred_business_name || 'New Business',
           status: r.status,
           commissionAmount: Number(r.commission_amount ?? 50),
+          totalCommissionEarned: Number(
+            r.total_commission_earned ?? (r.status === 'subscribed_paid' ? r.commission_amount ?? 50 : 0)
+          ),
+          rewardedMonthsCount: Number(
+            r.rewarded_months_count ?? (r.status === 'subscribed_paid' ? 1 : 0)
+          ),
+          lastPlan: r.last_plan || null,
           creditedAt: r.credited_at || null,
           createdAt: r.created_at,
         };
@@ -139,14 +146,17 @@ export async function handleAdminPartners(
 
         if (partnerRow?.email) {
           const appUrl = (process.env.APP_URL || 'https://zellonai.online').replace(/\/+$/, '');
+          const earnedAmt = Number(updatedReferral.commission_amount ?? 50);
+          const earnedStr = Number.isInteger(earnedAmt) ? `${earnedAmt}` : earnedAmt.toFixed(2);
+          const monthNum = Number(updatedReferral.rewarded_months_count || 1);
           await sendServerResendEmail({
             to: partnerRow.email,
-            subject: '🎉 You just earned ₹50 on ZellonAI!',
+            subject: `🎉 You just earned ₹${earnedStr} on ZellonAI!`,
             html: `
               <div style="font-family: sans-serif; max-width: 560px; margin: 20px auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 14px;">
-                <h2 style="color: #059669; margin-top: 0;">🎉 ₹${updatedReferral.commission_amount} Commission Credited!</h2>
+                <h2 style="color: #059669; margin-top: 0;">🎉 ₹${earnedStr} Commission Credited (Month ${monthNum}/5)!</h2>
                 <p>Hi ${escapeHtml(partnerRow.full_name || 'Partner')},</p>
-                <p>Your referral for <strong>${escapeHtml(updatedReferral.referred_business_name || 'a shop')}</strong> has been verified and credited with <strong>₹${updatedReferral.commission_amount}</strong>.</p>
+                <p>Your referral for <strong>${escapeHtml(updatedReferral.referred_business_name || 'a shop')}</strong> has been verified (Month ${monthNum} of 5) and credited with <strong>₹${earnedStr}</strong>.</p>
                 <p><strong>Updated Balance:</strong> ₹${partnerRow.pending_payout} (Total Earned: ₹${partnerRow.total_earned})</p>
                 <p style="margin-top: 20px;"><a href="${appUrl}/partner" style="background: #4f46e5; color: #fff; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: bold;">View Partner Dashboard →</a></p>
               </div>

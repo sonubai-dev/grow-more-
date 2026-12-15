@@ -35,9 +35,12 @@ import {
   buildPartnerReferralLink,
   buildPartnerWhatsAppShareUrl,
   createPartnerProfile,
+  formatPartnerCurrency,
   getPartnerDashboardData,
+  GROWTH_PLAN_COMMISSION_INR,
   isPartnerSchemaMissingError,
   isValidUpiId,
+  MAX_RECURRING_MONTHS,
   MIN_PAYOUT_AMOUNT_INR,
   normalizeReferralCode,
   PARTNER_COMMISSION_INR,
@@ -58,24 +61,41 @@ function formatShortDate(iso?: string | null): string {
   });
 }
 
-function renderReferralStatusBadge(status: PartnerReferral['status']) {
-  if (status === 'subscribed_paid') {
+function renderReferralStatusBadge(ref: PartnerReferral) {
+  if (ref.status === 'rejected') {
+    return <Badge variant="danger" size="sm">Rejected</Badge>;
+  }
+  if (ref.status === 'subscribed_paid') {
+    const months = Math.min(MAX_RECURRING_MONTHS, Math.max(1, ref.rewardedMonthsCount || 1));
+    if (months >= MAX_RECURRING_MONTHS) {
+      return (
+        <Badge variant="success" size="sm">
+          <CheckCircle2 className="w-3 h-3" />
+          Completed ({months}/{MAX_RECURRING_MONTHS} Months)
+        </Badge>
+      );
+    }
     return (
       <Badge variant="success" size="sm">
         <CheckCircle2 className="w-3 h-3" />
-        Paid Active - ₹50 Earned
+        Month {months} of {MAX_RECURRING_MONTHS}
       </Badge>
     );
-  }
-  if (status === 'rejected') {
-    return <Badge variant="danger" size="sm">Rejected</Badge>;
   }
   return (
     <Badge variant="warning" size="sm">
       <Clock className="w-3 h-3" />
-      Free Signup
+      Free Signup (0/{MAX_RECURRING_MONTHS})
     </Badge>
   );
+}
+
+function formatPlanLabel(plan?: string | null): string {
+  const lower = String(plan || '').toLowerCase();
+  if (lower.includes('growth') || lower.includes('499')) return '₹499 Growth (50%)';
+  if (lower.includes('enterprise')) return 'Enterprise (50%)';
+  if (lower.includes('starter') || lower.includes('99')) return '₹99 Starter';
+  return 'Free Trial';
 }
 
 export const PartnerDashboardPage: React.FC = () => {
@@ -378,31 +398,32 @@ export const PartnerDashboardPage: React.FC = () => {
             </div>
 
             <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
-              Earn <span className="text-indigo-600">₹{PARTNER_COMMISSION_INR}</span> for Every Shop That Subscribes
+              Earn <span className="text-indigo-600">5 Months Recurring</span> Commission Per Shop
             </h1>
 
             <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-              Help local cafés, salons, clinics, and retail stores get more 5-star Google reviews with ZellonAI. Share your personal link — earn <strong>₹50</strong> whenever a referred shop activates a paid plan.
+              Help local cafés, salons, clinics, and retail stores grow 5-star Google reviews. Earn{' '}
+              <strong>₹{PARTNER_COMMISSION_INR}/mo</strong> on ₹99 plans (up to ₹250) or{' '}
+              <strong>50% revenue share/mo</strong> on ₹499 plans (up to ₹1,247.50) for up to 5 billing months.
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
               <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-2xs space-y-1">
-                <span className="text-xs font-extrabold text-indigo-600 uppercase">Step 1</span>
-                <p className="text-sm font-bold text-slate-900">Get Your Referral Link</p>
-                <p className="text-xs text-slate-500">Sign up free in 30 seconds and copy your unique link.</p>
+                <span className="text-xs font-extrabold text-indigo-600 uppercase">₹99 Starter Plan</span>
+                <p className="text-sm font-bold text-slate-900">Earn ₹{PARTNER_COMMISSION_INR}/month × 5 Mos</p>
+                <p className="text-xs text-slate-500">Up to ₹250 total commission per shop.</p>
               </div>
-              <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-2xs space-y-1">
-                <span className="text-xs font-extrabold text-emerald-600 uppercase">Step 2</span>
-                <p className="text-sm font-bold text-slate-900">Earn ₹50 via UPI</p>
-                <p className="text-xs text-slate-500">Withdraw straight to your UPI once balance hits ₹{MIN_PAYOUT_AMOUNT_INR}.</p>
+              <div className="p-4 rounded-2xl bg-white border border-emerald-200 shadow-2xs space-y-1">
+                <span className="text-xs font-extrabold text-emerald-600 uppercase">₹499 Growth Plan</span>
+                <p className="text-sm font-bold text-slate-900">50% Share (₹{GROWTH_PLAN_COMMISSION_INR}/mo × 5)</p>
+                <p className="text-xs text-slate-500">Up to ₹1,247.50 per shop via direct UPI.</p>
               </div>
             </div>
 
             <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200/80 text-xs text-amber-900 flex items-start gap-2.5">
               <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
               <span>
-                <strong>Fair Commission Rule:</strong> Free QR signups are tracked immediately as{' '}
-                <em>Free Signup</em>. Your <strong>₹50</strong> commission unlocks automatically when the shop activates a paid subscription.
+                <strong>Recurring Commission Rule:</strong> Free QR signups track immediately at ₹0. Each paid monthly cycle (Months 1–5) automatically credits your UPI balance — including upgrades from ₹99 to ₹499!
               </span>
             </div>
           </div>
@@ -573,7 +594,7 @@ export const PartnerDashboardPage: React.FC = () => {
             <div className="space-y-1.5">
               <h1 className="text-xl font-extrabold text-slate-900">Activate Your Partner Link</h1>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                Signed in as <strong>{user.email}</strong>. Activate your Student / Freelancer Partner profile to earn ₹50 for every shop that subscribes.
+                Signed in as <strong>{user.email}</strong>. Activate your Partner profile to earn ₹50/mo on ₹99 plans or 50% monthly share on ₹499 plans for 5 billing months.
               </p>
             </div>
 
@@ -697,14 +718,16 @@ export const PartnerDashboardPage: React.FC = () => {
             <div className="space-y-2 max-w-xl">
               <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs font-bold">
                 <BadgeIndianRupee className="w-3.5 h-3.5" />
-                <span>Earn ₹{PARTNER_COMMISSION_INR} Per Paid Business</span>
+                <span>5-Month Recurring • ₹50 (₹99 Plan) or 50% Share (₹499 Plan)</span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
                 Welcome, {partner.fullName || user.name}!
               </h1>
               <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                Share your referral link with local shops, cafés, clinics, and salons. You earn{' '}
-                <strong className="text-white">₹{PARTNER_COMMISSION_INR}</strong> every time a referred shop activates a paid subscription.
+                Share your referral link with local shops, cafés, and clinics. Earn{' '}
+                <strong className="text-white">₹{PARTNER_COMMISSION_INR}/mo</strong> on ₹99 Starter plans or{' '}
+                <strong className="text-white">50% monthly revenue share (₹{GROWTH_PLAN_COMMISSION_INR}/mo)</strong> on ₹499 Growth plans for up to{' '}
+                <strong className="text-white">{MAX_RECURRING_MONTHS} paid billing months</strong> per shop.
               </p>
             </div>
 
@@ -779,9 +802,9 @@ export const PartnerDashboardPage: React.FC = () => {
               </div>
             </div>
             <p id="partner-stat-earned" className="text-2xl sm:text-3xl font-extrabold text-slate-900">
-              ₹{stats.totalEarned}
+              ₹{formatPartnerCurrency(stats.totalEarned)}
             </p>
-            <p className="text-[11px] text-slate-400 mt-1">₹{PARTNER_COMMISSION_INR} per paid shop</p>
+            <p className="text-[11px] text-slate-400 mt-1">5-mo recurring: ₹50 (₹99) / 50% (₹499)</p>
           </Card>
 
           <Card className="p-4 sm:p-5 bg-white border border-slate-200/90 rounded-2xl">
@@ -792,11 +815,11 @@ export const PartnerDashboardPage: React.FC = () => {
               </div>
             </div>
             <p id="partner-stat-balance" className="text-2xl sm:text-3xl font-extrabold text-indigo-600">
-              ₹{stats.availableBalance}
+              ₹{formatPartnerCurrency(stats.availableBalance)}
             </p>
             <p className="text-[11px] text-slate-400 mt-1">
               {stats.pendingPayout > 0
-                ? `₹${stats.pendingPayout} payout pending`
+                ? `₹${formatPartnerCurrency(stats.pendingPayout)} payout pending`
                 : `Min. withdrawal: ₹${MIN_PAYOUT_AMOUNT_INR}`}
             </p>
           </Card>
@@ -808,9 +831,9 @@ export const PartnerDashboardPage: React.FC = () => {
           <Card className="lg:col-span-7 bg-white border border-slate-200/90 rounded-2xl overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2">
               <div>
-                <h2 className="text-base font-bold text-slate-900">Referred Shops</h2>
+                <h2 className="text-base font-bold text-slate-900">Referred Shops &amp; Recurring Progress</h2>
                 <p className="text-xs text-slate-500">
-                  Free signups unlock ₹50 once the business activates a paid plan.
+                  Earn ₹50/mo on ₹99 plans or 50% share/mo on ₹499 plans for up to 5 paid billing cycles.
                 </p>
               </div>
               <Badge variant="default" size="sm">{referrals.length} total</Badge>
@@ -834,30 +857,65 @@ export const PartnerDashboardPage: React.FC = () => {
                   <thead>
                     <tr className="bg-slate-50/80 border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                       <th className="py-3 px-4">Shop / Business</th>
-                      <th className="py-3 px-4">Signup Date</th>
-                      <th className="py-3 px-4">Status</th>
-                      <th className="py-3 px-4 text-right">Reward</th>
+                      <th className="py-3 px-4">Current Plan</th>
+                      <th className="py-3 px-4">Payout Progress</th>
+                      <th className="py-3 px-4 text-right">Total Earned</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {referrals.map((ref) => (
-                      <tr key={ref.id} className="hover:bg-slate-50/60 transition-colors">
-                        <td className="py-3.5 px-4 font-semibold text-slate-900">
-                          {ref.referredBusinessName}
-                        </td>
-                        <td className="py-3.5 px-4 text-slate-500 whitespace-nowrap">
-                          {formatShortDate(ref.createdAt)}
-                        </td>
-                        <td className="py-3.5 px-4">{renderReferralStatusBadge(ref.status)}</td>
-                        <td className="py-3.5 px-4 text-right font-bold whitespace-nowrap">
-                          {ref.status === 'subscribed_paid' ? (
-                            <span className="text-emerald-600">+₹{ref.commissionAmount}</span>
-                          ) : (
-                            <span className="text-slate-400">₹0</span>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
+                    {referrals.map((ref) => {
+                      const monthsCount = Math.min(
+                        MAX_RECURRING_MONTHS,
+                        Math.max(0, ref.rewardedMonthsCount || (ref.status === 'subscribed_paid' ? 1 : 0))
+                      );
+                      const pct = Math.round((monthsCount / MAX_RECURRING_MONTHS) * 100);
+                      return (
+                        <tr key={ref.id} className="hover:bg-slate-50/60 transition-colors">
+                          <td className="py-3.5 px-4">
+                            <p className="font-semibold text-slate-900">{ref.referredBusinessName}</p>
+                            <p className="text-[11px] text-slate-400">
+                              Joined {formatShortDate(ref.createdAt)}
+                            </p>
+                          </td>
+                          <td className="py-3.5 px-4 whitespace-nowrap">
+                            <Badge
+                              variant={
+                                String(ref.lastPlan || '').toLowerCase().includes('growth')
+                                  ? 'primary'
+                                  : 'default'
+                              }
+                              size="sm"
+                            >
+                              {ref.status === 'subscribed_paid'
+                                ? formatPlanLabel(ref.lastPlan || 'starter')
+                                : 'Free Trial'}
+                            </Badge>
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <div className="space-y-1.5">
+                              {renderReferralStatusBadge(ref)}
+                              {ref.status !== 'rejected' && (
+                                <div className="w-28 h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                                  <div
+                                    className="h-full rounded-full bg-emerald-500 transition-all"
+                                    style={{ width: `${pct}%` }}
+                                  />
+                                </div>
+                              )}
+                            </div>
+                          </td>
+                          <td className="py-3.5 px-4 text-right font-bold whitespace-nowrap">
+                            {ref.status === 'subscribed_paid' ? (
+                              <span className="text-emerald-600">
+                                +₹{formatPartnerCurrency(ref.totalCommissionEarned)}
+                              </span>
+                            ) : (
+                              <span className="text-slate-400">₹0</span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -905,7 +963,9 @@ export const PartnerDashboardPage: React.FC = () => {
               <div className="pt-4 border-t border-slate-100 space-y-3">
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-slate-500 font-medium">Available for Payout</span>
-                  <span className="text-base font-extrabold text-slate-900">₹{stats.availableBalance}</span>
+                  <span className="text-base font-extrabold text-slate-900">
+                    ₹{formatPartnerCurrency(stats.availableBalance)}
+                  </span>
                 </div>
 
                 <Button
@@ -919,13 +979,13 @@ export const PartnerDashboardPage: React.FC = () => {
                   onClick={handleRequestPayout}
                 >
                   {stats.availableBalance >= MIN_PAYOUT_AMOUNT_INR
-                    ? `Request Payout (₹${stats.availableBalance})`
+                    ? `Request Payout (₹${formatPartnerCurrency(stats.availableBalance)})`
                     : `Request Payout (Min ₹${MIN_PAYOUT_AMOUNT_INR})`}
                 </Button>
 
                 {stats.availableBalance < MIN_PAYOUT_AMOUNT_INR ? (
                   <p className="text-[11px] text-slate-500 leading-relaxed text-center">
-                    Earn <strong>₹{amountRemainingForPayout}</strong> more ({Math.ceil(amountRemainingForPayout / PARTNER_COMMISSION_INR)} paid referral{Math.ceil(amountRemainingForPayout / PARTNER_COMMISSION_INR) > 1 ? 's' : ''}) to unlock payouts.
+                    Earn <strong>₹{formatPartnerCurrency(amountRemainingForPayout)}</strong> more in recurring or new referrals to unlock UPI withdrawals.
                   </p>
                 ) : !isValidUpiId(upiInput.trim() || partner.upiId || '') ? (
                   <p className="text-[11px] text-amber-700 leading-relaxed text-center">

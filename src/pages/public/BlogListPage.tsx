@@ -116,7 +116,7 @@ export const BlogListPage: React.FC = () => {
             Local SEO, Google Reviews &amp; Growth Playbooks for Indian Shops
           </h1>
           <p className="text-base sm:text-lg text-slate-600 mt-4 max-w-2xl mx-auto leading-relaxed">
-            Learn how clinics, cafés, salons, and retail stores turn daily UPI footfall into 5-star Google reviews — and how students earn ₹50/shop.
+            Learn how clinics, cafés, salons, and retail stores turn daily UPI footfall into 5-star Google reviews — and how students earn 5-month recurring commissions.
           </p>
 
           {/* Category Filter Pills */}

@@ -231,10 +231,10 @@ export const BlogPostPage: React.FC = () => {
                 Grow Faster With ZellonAI
               </div>
               <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">
-                Own a shop — or want to earn ₹50 per local business?
+                Own a shop — or want to earn 5-month recurring commissions?
               </h2>
               <p className="text-sm text-slate-300 mt-2 max-w-2xl leading-relaxed">
-                Shopkeepers can print a 300 DPI Review QR counter poster in 2 minutes. College students and freelancers can join our Partner Program and earn ₹50 via UPI for every paid shop they activate.
+                Shopkeepers can print a 300 DPI Review QR counter poster in 2 minutes. College students and freelancers earn ₹50/month on ₹99 plans or 50% share/month on ₹499 plans for 5 billing months via UPI.
               </p>
 
               <div className="mt-6 flex flex-col sm:flex-row gap-3">
@@ -254,7 +254,7 @@ export const BlogPostPage: React.FC = () => {
                     size="md"
                     leftIcon={<Wallet className="w-4 h-4" />}
                   >
-                    Earn ₹50/Shop on /partner
+                    Join Partner Program (5-Mo Recurring)
                   </Button>
                 </Link>
               </div>
