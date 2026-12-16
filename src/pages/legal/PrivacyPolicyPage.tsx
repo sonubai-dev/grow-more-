@@ -180,7 +180,7 @@ export const PrivacyPolicyPage: React.FC = () => {
               </thead>
               <tbody className="divide-y divide-slate-200">
                 <tr>
-                  <td className="p-3 font-semibold text-slate-900">Google Cloud / Firebase</td>
+                  <td className="p-3 font-semibold text-slate-900">Encrypted Cloud Infrastructure</td>
                   <td className="p-3">Database, Auth & Cloud Storage</td>
                   <td className="p-3">Encrypted account & feedback data</td>
                   <td className="p-3">SOC 2 Type II, ISO 27001, EU SCCs</td>

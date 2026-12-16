@@ -127,7 +127,7 @@ export const AdminShopsPage: React.FC = () => {
             Shops & Subscriptions
           </h1>
           <p className="text-sm text-slate-500 mt-1">
-            Inspect every registered shop, check Razorpay IDs, open public QR pages, or override plans.
+            Inspect every registered shop, check Subscription IDs, open public QR pages, or override plans.
           </p>
         </div>
 
@@ -156,7 +156,7 @@ export const AdminShopsPage: React.FC = () => {
           <div className="w-full lg:max-w-sm">
             <Input
               id="admin-shops-search"
-              placeholder="Search shop name, email, phone, Razorpay ID, referral..."
+              placeholder="Search shop name, email, phone, Subscription ID, referral..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               leftIcon={<Search className="w-4 h-4" />}
@@ -197,7 +197,7 @@ export const AdminShopsPage: React.FC = () => {
                 <th className="py-3.5 px-4">Shop & Slug</th>
                 <th className="py-3.5 px-4">Owner Contact</th>
                 <th className="py-3.5 px-4">Plan & Status</th>
-                <th className="py-3.5 px-4">Razorpay Sub ID</th>
+                <th className="py-3.5 px-4">Subscription ID</th>
                 <th className="py-3.5 px-4">Referred By</th>
                 <th className="py-3.5 px-4">Reviews</th>
                 <th className="py-3.5 px-4">Created</th>
@@ -208,7 +208,7 @@ export const AdminShopsPage: React.FC = () => {
               {loading ? (
                 <tr>
                   <td colSpan={8} className="py-10 text-center text-slate-500">
-                    Loading shops from Supabase...
+                    Loading shops from database...
                   </td>
                 </tr>
               ) : filteredShops.length === 0 ? (

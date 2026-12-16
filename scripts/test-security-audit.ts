@@ -57,6 +57,26 @@ test('Check 1: Zero server secret keys leaked inside src/', () => {
   }
 });
 
+test('Check 2: No visible third-party provider brand text (Razorpay/Supabase/Firebase) in UI pages or components', () => {
+  const uiFiles = [
+    ...collectFiles(path.resolve('src/pages'), '.tsx'),
+    ...collectFiles(path.resolve('src/components'), '.tsx'),
+  ];
+  const forbiddenUiCopy = /(razorpay checkout|razorpay id|razorpay sub|razorpay webhook|from supabase|in firebase|firebase storage|google cloud \/ firebase|supabase database setup)/i;
+  for (const file of uiFiles) {
+    const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      if (/^\s*(import\b|\/\/|\*)/.test(line)) continue;
+      assert.equal(
+        forbiddenUiCopy.test(line),
+        false,
+        `Visible vendor string found in UI at ${file}:${i + 1}: ${line.trim()}`
+      );
+    }
+  }
+});
+
 test('Check 4: timingSafeHexEqual verifies signatures safely', () => {
   assert.equal(timingSafeHexEqual('abcdef123456', 'abcdef123456'), true);
   assert.equal(timingSafeHexEqual('abcdef123456', 'abcdef123457'), false);

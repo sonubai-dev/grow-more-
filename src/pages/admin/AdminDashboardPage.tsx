@@ -182,7 +182,7 @@ export const AdminDashboardPage: React.FC = () => {
             </div>
             <h3 className="font-semibold text-slate-900 mt-3">Manage Shops & Plans</h3>
             <p className="text-xs text-slate-500 mt-1">
-              Search shops, inspect Razorpay IDs, or manually override plans.
+              Search shops, inspect Subscription IDs, or manually override plans.
             </p>
           </Card>
         </Link>
@@ -225,9 +225,9 @@ export const AdminDashboardPage: React.FC = () => {
               </div>
               <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 group-hover:translate-x-0.5 transition-all" />
             </div>
-            <h3 className="font-semibold text-slate-900 mt-3">Razorpay Webhook Logs</h3>
+            <h3 className="font-semibold text-slate-900 mt-3">Payment Webhook Logs</h3>
             <p className="text-xs text-slate-500 mt-1">
-              Inspect incoming Razorpay payloads, signature checks, and errors.
+              Inspect incoming payment gateway payloads, signature checks, and errors.
             </p>
           </Card>
         </Link>

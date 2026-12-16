@@ -41,7 +41,7 @@ export function calculateCommissionForPlan(plan?: string | null, amountPaidInr?:
 }
 
 export const PARTNER_SCHEMA_MISSING_MSG =
-  'Partner database tables (public.partners) are not set up in Supabase yet. Please run supabase/migrations/001_referral_partner_program.sql in your Supabase Dashboard SQL Editor, then click Retry.';
+  'Partner database tables (public.partners) are not set up yet. Please apply migration 001_referral_partner_program.sql in your database SQL editor, then click Retry.';
 
 export function isPartnerSchemaMissingError(err: unknown): boolean {
   if (!err) return false;
@@ -233,7 +233,7 @@ export async function createPartnerProfile(input: {
   upiId?: string;
 }): Promise<PartnerProfile> {
   if (!isSupabaseConfigured) {
-    throw new Error('Supabase configuration is required for Partner accounts.');
+    throw new Error('Backend configuration is required for Partner accounts.');
   }
 
   const existing = await getMyPartnerProfile(input.userId);
@@ -364,7 +364,7 @@ export async function getPartnerDashboardData(userId?: string): Promise<PartnerD
 
 export async function updatePartnerUpiId(partnerId: string, upiId: string): Promise<string> {
   if (!isSupabaseConfigured) {
-    throw new Error('Supabase configuration is required.');
+    throw new Error('Backend database configuration is required.');
   }
 
   const trimmed = upiId.trim();
@@ -388,7 +388,7 @@ export async function updatePartnerUpiId(partnerId: string, upiId: string): Prom
 
 export async function requestPartnerPayout(upiId?: string): Promise<PartnerPayoutRequest> {
   if (!isSupabaseConfigured) {
-    throw new Error('Supabase configuration is required.');
+    throw new Error('Backend database configuration is required.');
   }
 
   const trimmedUpi = (upiId || '').trim();

@@ -94,7 +94,7 @@ export interface InitiatePaymentParams {
 export async function initiateRazorpayPayment(params: InitiatePaymentParams): Promise<void> {
   const isLoaded = await loadRazorpayScript();
   if (!isLoaded) {
-    params.onError('Razorpay SDK failed to load. Please check your internet connection.');
+    params.onError('Payment checkout failed to load. Please check your internet connection.');
     return;
   }
 
@@ -185,7 +185,7 @@ export async function initiateRazorpayPayment(params: InitiatePaymentParams): Pr
         const parsedOrder = await safeParseJson<{ error?: string }>(orderRes);
         if (!orderRes.ok || !parsedOrder.data) {
           throw new Error(
-            parsedOrder.data?.error || 'Failed to initialize Razorpay payment. Please try again.'
+            parsedOrder.data?.error || 'Failed to initialize payment session. Please try again.'
           );
         }
         paymentData = parsedOrder.data;
@@ -198,7 +198,7 @@ export async function initiateRazorpayPayment(params: InitiatePaymentParams): Pr
       'rzp_live_TzmKhRURxgHz6t';
 
     if (!razorpayKey) {
-      throw new Error('Razorpay Key ID is missing. Please configure RAZORPAY_KEY_ID.');
+      throw new Error('Payment gateway configuration is temporarily unavailable.');
     }
 
     // 4. Open Razorpay Checkout Modal

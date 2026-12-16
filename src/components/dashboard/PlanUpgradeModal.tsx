@@ -112,7 +112,7 @@ export const PlanUpgradeModal: React.FC<PlanUpgradeModalProps> = ({
     });
     } catch (err: any) {
       setProcessing(false);
-      addToast('error', err?.message || 'Unable to start Razorpay checkout. Please try again.', 'Payment Error');
+      addToast('error', err?.message || 'Unable to start secure payment checkout. Please try again.', 'Payment Error');
     }
   };
 

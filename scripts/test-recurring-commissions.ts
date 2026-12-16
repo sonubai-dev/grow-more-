@@ -13,6 +13,10 @@ import {
   calculateCommissionForPlan,
   formatPartnerCurrency,
 } from '../src/services/partnerService';
+import {
+  calculateFiveMonthEarnings,
+  formatCalculatorInr,
+} from '../src/lib/partnerCalculator';
 
 let passed = 0;
 function test(name: string, fn: () => void) {
@@ -131,6 +135,25 @@ test('Case 7: Migration 005 is strictly non-destructive & backfills legacy refer
   assert.ok(sql.includes('idx_partner_ledger_rzp_event'));
   assert.ok(sql.includes('idx_partner_ledger_ref_month'));
   assert.ok(sql.includes("WHERE r.status = 'subscribed_paid'") && sql.includes('r.rewarded_months_count = 0'));
+});
+
+test('Case 8: Partner Earnings Calculator computes exact 5-month totals & clamps 1..100', () => {
+  const starter15 = calculateFiveMonthEarnings(15, 'starter');
+  assert.equal(starter15.monthlyIncomeInr, 750);
+  assert.equal(starter15.fiveMonthTotalInr, 3750);
+
+  const growth15 = calculateFiveMonthEarnings(15, 'growth');
+  assert.equal(growth15.monthlyIncomeInr, 3742.5);
+  assert.equal(growth15.fiveMonthTotalInr, 18712.5);
+  assert.equal(formatCalculatorInr(growth15.fiveMonthTotalInr), '₹18,712.50');
+
+  const mixed10 = calculateFiveMonthEarnings(10, 'mixed');
+  assert.equal(mixed10.starterShops, 5);
+  assert.equal(mixed10.growthShops, 5);
+  assert.equal(mixed10.monthlyIncomeInr, 5 * 50 + 5 * 249.5);
+
+  assert.equal(calculateFiveMonthEarnings(0, 'starter').shopsCount, 1);
+  assert.equal(calculateFiveMonthEarnings(250, 'starter').shopsCount, 100);
 });
 
 console.log(`\nRecurring 5-Month Partner Commission Tests Passed: ${passed}`);

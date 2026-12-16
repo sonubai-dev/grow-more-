@@ -8,20 +8,17 @@ import {
   Clock,
   Copy,
   Gift,
-  Info,
   Loader2,
-  Lock,
   LogOut,
-  Mail,
   MessageCircle,
   RefreshCw,
   Share2,
   Sparkles,
   Store,
-  User as UserIcon,
   Users,
   Wallet,
 } from 'lucide-react';
+import { PartnerLandingExperience } from '../../components/partner/PartnerLandingExperience';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Input } from '../../components/ui/Input';
@@ -209,7 +206,11 @@ export const PartnerDashboardPage: React.FC = () => {
           preferredCode: cleanCode,
           upiId: initialUpi.trim(),
         });
-        addToast('success', 'Your Partner link is ready! Start sharing and earning ₹50 per paid shop.', 'Partner Activated');
+        addToast(
+          'success',
+          'Your Partner link is ready! Start earning 5 months recurring commission per paid shop.',
+          'Partner Activated'
+        );
         await loadPartnerWorkspace(created.uid);
       } else {
         // Email verification enabled in Supabase: save preferred details until user confirms & signs in
@@ -365,203 +366,29 @@ export const PartnerDashboardPage: React.FC = () => {
   }
 
   // =========================================================================
-  // 1. UNAUTHENTICATED: STUDENT & FREELANCER PARTNER SIGNUP / SIGN IN
+  // 1. UNAUTHENTICATED: FULL 7-SECTION PARTNER PROGRAM LANDING + SIGNUP / SIGN IN
   // =========================================================================
   if (!user) {
     return (
-      <div id="partner-auth-root" className="min-h-screen bg-slate-50 flex flex-col">
-        <header className="bg-white border-b border-slate-200/80 px-4 sm:px-8 h-16 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-xs">
-              <Sparkles className="w-5 h-5" />
-            </div>
-            <div>
-              <span className="text-lg font-extrabold text-slate-900 tracking-tight">
-                Zellon<span className="text-indigo-600">AI</span>
-              </span>
-              <span className="ml-2 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200">
-                Partner Program
-              </span>
-            </div>
-          </Link>
-          <Link to="/" className="text-xs font-semibold text-slate-600 hover:text-indigo-600">
-            ← Back to Home
-          </Link>
-        </header>
-
-        <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-10 sm:py-14 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          {/* Left Pitch */}
-          <div className="lg:col-span-6 space-y-6">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
-              <Gift className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Student &amp; Freelancer Referral Program</span>
-            </div>
-
-            <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
-              Earn <span className="text-indigo-600">5 Months Recurring</span> Commission Per Shop
-            </h1>
-
-            <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-              Help local cafés, salons, clinics, and retail stores grow 5-star Google reviews. Earn{' '}
-              <strong>₹{PARTNER_COMMISSION_INR}/mo</strong> on ₹99 plans (up to ₹250) or{' '}
-              <strong>50% revenue share/mo</strong> on ₹499 plans (up to ₹1,247.50) for up to 5 billing months.
-            </p>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-              <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-2xs space-y-1">
-                <span className="text-xs font-extrabold text-indigo-600 uppercase">₹99 Starter Plan</span>
-                <p className="text-sm font-bold text-slate-900">Earn ₹{PARTNER_COMMISSION_INR}/month × 5 Mos</p>
-                <p className="text-xs text-slate-500">Up to ₹250 total commission per shop.</p>
-              </div>
-              <div className="p-4 rounded-2xl bg-white border border-emerald-200 shadow-2xs space-y-1">
-                <span className="text-xs font-extrabold text-emerald-600 uppercase">₹499 Growth Plan</span>
-                <p className="text-sm font-bold text-slate-900">50% Share (₹{GROWTH_PLAN_COMMISSION_INR}/mo × 5)</p>
-                <p className="text-xs text-slate-500">Up to ₹1,247.50 per shop via direct UPI.</p>
-              </div>
-            </div>
-
-            <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200/80 text-xs text-amber-900 flex items-start gap-2.5">
-              <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-              <span>
-                <strong>Recurring Commission Rule:</strong> Free QR signups track immediately at ₹0. Each paid monthly cycle (Months 1–5) automatically credits your UPI balance — including upgrades from ₹99 to ₹499!
-              </span>
-            </div>
-          </div>
-
-          {/* Right Auth Card */}
-          <div className="lg:col-span-6">
-            <Card className="p-6 sm:p-8 bg-white border border-slate-200 shadow-lg rounded-3xl space-y-5">
-              <div className="flex bg-slate-100 p-1 rounded-xl">
-                <button
-                  type="button"
-                  onClick={() => setAuthTab('signup')}
-                  className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    authTab === 'signup'
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  Become a Partner
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAuthTab('login')}
-                  className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    authTab === 'login'
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  Partner Sign In
-                </button>
-              </div>
-
-              {pendingConfirmMsg && (
-                <div className="p-3.5 rounded-xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-900 leading-relaxed">
-                  {pendingConfirmMsg}
-                </div>
-              )}
-
-              {authTab === 'signup' ? (
-                <form onSubmit={handlePartnerSignup} className="space-y-4">
-                  <Input
-                    id="partner-signup-name"
-                    label="Full Name"
-                    placeholder="e.g. Rahul Sharma"
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    required
-                    leftIcon={<UserIcon className="w-4 h-4" />}
-                  />
-                  <Input
-                    id="partner-signup-email"
-                    label="Email Address"
-                    type="email"
-                    placeholder="rahul@gmail.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                    leftIcon={<Mail className="w-4 h-4" />}
-                  />
-                  <Input
-                    id="partner-signup-password"
-                    label="Create Password"
-                    type="password"
-                    placeholder="At least 6 characters"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                    leftIcon={<Lock className="w-4 h-4" />}
-                  />
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <Input
-                      id="partner-signup-code"
-                      label="Custom Code (Optional)"
-                      placeholder="e.g. RAHUL50"
-                      value={preferredCode}
-                      onChange={(e) => setPreferredCode(e.target.value.toUpperCase())}
-                      helperText="Auto-generated if blank"
-                    />
-                    <Input
-                      id="partner-signup-upi"
-                      label="UPI ID (Optional)"
-                      placeholder="rahul@okicici"
-                      value={initialUpi}
-                      onChange={(e) => setInitialUpi(e.target.value)}
-                      helperText="Can add later"
-                    />
-                  </div>
-                  <Button
-                    id="partner-signup-submit"
-                    type="submit"
-                    variant="primary"
-                    size="md"
-                    className="w-full"
-                    isLoading={submittingAuth}
-                    rightIcon={<ArrowRight className="w-4 h-4" />}
-                  >
-                    Create Free Partner Account
-                  </Button>
-                </form>
-              ) : (
-                <form onSubmit={handlePartnerLogin} className="space-y-4">
-                  <Input
-                    id="partner-login-email"
-                    label="Email Address"
-                    type="email"
-                    placeholder="rahul@gmail.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                    leftIcon={<Mail className="w-4 h-4" />}
-                  />
-                  <Input
-                    id="partner-login-password"
-                    label="Password"
-                    type="password"
-                    placeholder="••••••••"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                    leftIcon={<Lock className="w-4 h-4" />}
-                  />
-                  <Button
-                    id="partner-login-submit"
-                    type="submit"
-                    variant="primary"
-                    size="md"
-                    className="w-full"
-                    isLoading={submittingAuth}
-                    rightIcon={<ArrowRight className="w-4 h-4" />}
-                  >
-                    Sign In to Partner Portal
-                  </Button>
-                </form>
-              )}
-            </Card>
-          </div>
-        </main>
-      </div>
+      <PartnerLandingExperience
+        authTab={authTab}
+        setAuthTab={setAuthTab}
+        fullName={fullName}
+        setFullName={setFullName}
+        email={email}
+        setEmail={setEmail}
+        password={password}
+        setPassword={setPassword}
+        preferredCode={preferredCode}
+        setPreferredCode={setPreferredCode}
+        initialUpi={initialUpi}
+        setInitialUpi={setInitialUpi}
+        submittingAuth={submittingAuth}
+        pendingConfirmMsg={pendingConfirmMsg}
+        onSignup={handlePartnerSignup}
+        onLogin={handlePartnerLogin}
+        minPayoutAmountInr={MIN_PAYOUT_AMOUNT_INR}
+      />
     );
   }
 
@@ -602,7 +429,7 @@ export const PartnerDashboardPage: React.FC = () => {
               <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 space-y-2">
                 <p className="font-bold text-rose-900">
                   {isPartnerSchemaMissingError(dataError)
-                    ? 'Supabase Database Setup Required'
+                    ? 'Partner Database Setup Required'
                     : 'Partner Workspace Error'}
                 </p>
                 <p className="leading-relaxed">{dataError}</p>

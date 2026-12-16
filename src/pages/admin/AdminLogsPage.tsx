@@ -45,7 +45,7 @@ export const AdminLogsPage: React.FC = () => {
         navigate('/', { replace: true });
         return;
       }
-      const msg = err?.message || 'Failed to load Razorpay webhook logs.';
+      const msg = err?.message || 'Failed to load payment webhook logs.';
       setErrorMsg(msg);
       addToast('error', msg);
     } finally {
@@ -62,10 +62,10 @@ export const AdminLogsPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-            Razorpay Webhook & Audit Logs
+            Payment Webhook & Audit Logs
           </h1>
           <p className="text-sm text-slate-500 mt-1">
-            Verify every Razorpay payment, subscription activation, partner commission trigger, and admin override.
+            Verify every subscription payment, activation, partner commission trigger, and admin override.
           </p>
         </div>
 
@@ -101,7 +101,7 @@ export const AdminLogsPage: React.FC = () => {
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
-              Razorpay Webhooks ({webhookLogs.length})
+              Payment Webhooks ({webhookLogs.length})
             </button>
             <button
               type="button"
@@ -160,7 +160,7 @@ export const AdminLogsPage: React.FC = () => {
                 ) : webhookLogs.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="py-10 text-center text-slate-500">
-                      No Razorpay webhook events logged yet.
+                      No payment webhook events logged yet.
                     </td>
                   </tr>
                 ) : (

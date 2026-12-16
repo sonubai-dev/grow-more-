@@ -285,7 +285,7 @@ export const BusinessOnboardingView: React.FC = () => {
               {/* Logo Upload */}
               <div>
                 <label className="text-sm font-medium text-slate-700 block mb-1.5">
-                  Business Logo (Firebase Storage)
+                  Business Logo (Cloud Storage)
                 </label>
                 <div className="flex items-center gap-4">
                   {logoPreview ? (

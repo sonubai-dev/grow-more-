@@ -164,7 +164,7 @@ export const BusinessProfilePage: React.FC = () => {
             Business Profile & Location
           </h1>
           <p className="text-sm text-slate-500 mt-1">
-            Manage your official business details, verified Google review funnel, and logo stored in Firebase.
+            Manage your official business details, verified Google review funnel, and cloud-hosted logo.
           </p>
         </div>
 
