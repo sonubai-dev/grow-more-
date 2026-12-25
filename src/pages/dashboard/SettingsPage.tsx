@@ -80,7 +80,7 @@ export const SettingsPage: React.FC = () => {
     if (!canUseNegativeEmailAlerts) {
       addToast(
         'info',
-        '1–3★ low-rating email alerts are disabled on Starter (₹99) and trial accounts. Upgrade to Growth (₹499) to enable email alerts.',
+        'Instant email alerts for private feedback are disabled on Starter (₹99) and trial accounts. Upgrade to Growth (₹499) to enable email alerts.',
         'Growth (₹499) Feature'
       );
       setPlanModalOpen(true);
@@ -273,7 +273,7 @@ export const SettingsPage: React.FC = () => {
               />
               <div className="text-sm flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-bold text-slate-900">Instant Email on Negative (1–3 Stars) Feedback</span>
+                  <span className="font-bold text-slate-900">Instant Email on Private Feedback</span>
                   {!canUseNegativeEmailAlerts && (
                     <Badge variant="warning" size="sm">Growth (₹499) Plan</Badge>
                   )}
@@ -281,7 +281,7 @@ export const SettingsPage: React.FC = () => {
                 <span className="text-xs text-slate-500 block mt-0.5">
                   {canUseNegativeEmailAlerts
                     ? 'Sends the customer comment and contact information immediately to your inbox.'
-                    : 'Starter (₹99) includes Welcome & Payment Confirmation emails and private dashboard inbox. Upgrade to Growth (₹499) for instant 1–3★ low-rating email alerts.'}
+                    : 'Starter (₹99) includes Welcome & Payment Confirmation emails and private dashboard inbox. Upgrade to Growth (₹499) for instant email alerts.'}
                 </span>
               </div>
             </label>
@@ -466,7 +466,7 @@ export const SettingsPage: React.FC = () => {
               id: 'growth' as const,
               name: 'Growth (Recommended)',
               price: '₹499',
-              desc: 'Up to 3 Locations, instant 1–3★ low-rating email alerts & custom branding.',
+              desc: 'Up to 3 Locations, instant alerts for private feedback & custom branding.',
             },
             {
               id: 'enterprise' as const,

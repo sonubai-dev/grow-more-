@@ -675,10 +675,7 @@ export async function updateBusinessProfile(
   if (updates.accentColor !== undefined) payload.accentColor = sanitizeString(updates.accentColor, 30);
   if (updates.customHeadline !== undefined) payload.customHeadline = sanitizeString(updates.customHeadline, 200);
   if (updates.customSubheadline !== undefined) payload.customSubheadline = sanitizeString(updates.customSubheadline, 300);
-  if (updates.thresholdRatingForGoogle !== undefined) {
-    const t = Number(updates.thresholdRatingForGoogle);
-    payload.thresholdRatingForGoogle = t >= 1 && t <= 5 ? t : 4;
-  }
+  // thresholdRatingForGoogle is retained on the DB/type for backwards compatibility only and is no longer updated.
   if (finalLogoUrl !== undefined) payload.logoUrl = finalLogoUrl;
   if (updates.plan !== undefined) payload.plan = updates.plan;
   if (updates.status !== undefined) payload.status = updates.status;

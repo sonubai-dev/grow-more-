@@ -177,21 +177,12 @@ export const AdminSettingsPage: React.FC = () => {
               onChange={(e) => setSettings({ ...settings, googleSyncInterval: Number(e.target.value) })}
               required
             />
-            <div className="sm:col-span-2">
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                Default Google Routing Star Threshold (1-5)
-              </label>
-              <select
-                id="admin-default-threshold"
-                value={settings.defaultThresholdRating}
-                onChange={(e) => setSettings({ ...settings, defaultThresholdRating: Number(e.target.value) })}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
-              >
-                <option value={5}>5 Stars only (1-4 kept private, 5 routed to Google)</option>
-                <option value={4}>4 Stars and above (1-3 kept private, 4-5 routed to Google)</option>
-              </select>
-              <p className="text-xs text-slate-500 mt-1">
-                New businesses default to this threshold unless overridden in their business settings.
+            <div className="sm:col-span-2 p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-1">
+              <div className="text-xs font-bold text-emerald-900 uppercase tracking-wider">
+                Review Policy Mode (Gating Disabled)
+              </div>
+              <p className="text-xs text-slate-700 leading-relaxed">
+                Every customer gets the same question and the same two choices: post on Google or send private feedback. Rating-based threshold gating is disabled platform-wide.
               </p>
             </div>
           </div>

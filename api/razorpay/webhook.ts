@@ -609,7 +609,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px;">
               <h2 style="color: #4f46e5;">🎉 Subscription Activated!</h2>
               <p>Your subscription to <strong>${planDisplay}</strong> (${amountDisplay}) for <strong>${resolvedShopName}</strong> has been verified and is now live.</p>
-              <p>Your Google 5-Star Review Funnel, QR stand gateway, and private negative review shielding are running 24/7 without interruption.</p>
+              <p>Your QR feedback page, Google review option, and private feedback inbox are running without interruption.</p>
               <div style="margin: 24px 0;">
                 <a href="${appOrigin}/dashboard" style="background: #4f46e5; color: #ffffff; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: bold;">Open Dashboard &rarr;</a>
               </div>

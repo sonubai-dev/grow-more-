@@ -245,7 +245,7 @@ export const LegalLayout: React.FC<LegalLayoutProps> = ({
                 </a>
               </div>
               <p className="text-[10px] text-slate-400 text-center">
-                Guaranteed response within 48 business hours
+                Typical response within 48 business hours
               </p>
             </div>
           </aside>

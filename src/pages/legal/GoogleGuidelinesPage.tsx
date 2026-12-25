@@ -7,7 +7,7 @@ export const GoogleGuidelinesPage: React.FC = () => {
     { id: 'overview', title: '1. Review Integrity Overview' },
     { id: 'google-core-rules', title: '2. Google Core Review Policies' },
     { id: 'review-gating', title: '3. Understanding Review Gating' },
-    { id: 'how-ZellonAI-complies', title: '4. How ZellonAI Stays Compliant' },
+    { id: 'how-ZellonAI-complies', title: '4. How ZellonAI Follows These Policies' },
     { id: 'no-incentives', title: '5. Zero-Tolerance for Incentivized Reviews' },
     { id: 'conflict-of-interest', title: '6. Conflicts of Interest & Employee Reviews' },
     { id: 'ftc-compliance', title: '7. FTC Consumer Review Fairness Act' },
@@ -31,10 +31,10 @@ export const GoogleGuidelinesPage: React.FC = () => {
         <div className="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-6 text-sm">
           <div className="flex items-center gap-2 font-bold text-emerald-900 mb-2">
             <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0" />
-            <span>ZellonAI 100% Policy-Safe Architectural Commitment</span>
+            <span>Built Around Google&apos;s Review Policies</span>
           </div>
           <p className="text-emerald-950/80 leading-relaxed">
-            ZellonAI is strictly engineered to abide by the <strong>Google Maps User Contributed Content Policies</strong> and the <strong>US Federal Trade Commission (FTC) Endorsement Guides</strong>. Our platform provides a transparent, lawful mechanism to encourage authentic customer feedback while helping merchants resolve customer dissatisfaction before it damages their public brand.
+            ZellonAI is designed around the <strong>Google Maps User Contributed Content Policies</strong> and the <strong>US Federal Trade Commission (FTC) Endorsement Guides</strong>. Every customer gets the same question and the same two choices: post a review on Google or send private feedback. ZellonAI is not affiliated with or endorsed by Google.
           </p>
         </div>
 
@@ -123,22 +123,22 @@ export const GoogleGuidelinesPage: React.FC = () => {
         {/* Section 4 */}
         <section id="how-ZellonAI-complies" className="space-y-3">
           <h2 className="text-xl sm:text-2xl font-bold text-slate-900 border-b border-slate-200 pb-2">
-            4. How ZellonAI Stays 100% Compliant
+            4. How ZellonAI Follows These Policies
           </h2>
           <p>
-            ZellonAI is built around customer service acceleration, not deceptive suppression:
+            ZellonAI is built around fair, transparent feedback collection:
           </p>
           <div className="space-y-3 text-sm">
             <div className="flex items-start gap-3 p-3.5 bg-slate-50 border border-slate-200 rounded-xl">
               <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
               <div>
-                <strong>Universal Review Freedom:</strong> ZellonAI portals never censor, lock, or prevent any customer from visiting your Google Maps listing or posting a public review.
+                <strong>Same Ask, Both Choices:</strong> For every rating from 1 to 5 stars, every customer sees the exact same two choices: post a review on Google or send private feedback to the business. No gating, no incentives, and no pre-selected stars.
               </div>
             </div>
             <div className="flex items-start gap-3 p-3.5 bg-slate-50 border border-slate-200 rounded-xl">
               <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
               <div>
-                <strong>Empathetic Service Remediation:</strong> When a customer indicates a 1–3 star rating, ZellonAI offers them an immediate, dedicated channel to connect with a manager to fix their issue. This solves genuine consumer pain points without deception.
+                <strong>Optional Private Feedback Channel:</strong> Any customer—regardless of rating—can choose to send a private note directly to the business team so concerns can be followed up thoughtfully.
               </div>
             </div>
             <div className="flex items-start gap-3 p-3.5 bg-slate-50 border border-slate-200 rounded-xl">
@@ -209,7 +209,7 @@ export const GoogleGuidelinesPage: React.FC = () => {
               <strong>2. Use Neutral Invitation Language:</strong> Ask: <em>&quot;We strive to provide 5-star service. We&apos;d love your honest feedback!&quot;</em> rather than demanding high ratings.
             </div>
             <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl">
-              <strong>3. Rapid Private Resolution:</strong> Monitor your ZellonAI Feedback Inbox daily. When a 2-star feedback ticket arrives, contact the customer immediately. 70% of dissatisfied customers return when their grievance is resolved quickly.
+              <strong>3. Timely Private Follow-Up:</strong> Monitor your ZellonAI Feedback Inbox regularly. When a private feedback note arrives, follow up promptly with the customer to address their concern respectfully.
             </div>
           </div>
         </section>
@@ -220,7 +220,7 @@ export const GoogleGuidelinesPage: React.FC = () => {
             9. Turning Negative Feedback into Brand Trust
           </h2>
           <p>
-            Every great business receives occasional negative reviews. Studies show that a business with a 4.7–4.9 star average actually converts better than a suspicious 5.0 with zero critical feedback.
+            Every business receives occasional negative reviews. Honest, mixed feedback often reads more credibly to prospective customers than an artificial wall of identical ratings.
           </p>
           <p className="text-sm">
             When replying to negative public reviews on Google:

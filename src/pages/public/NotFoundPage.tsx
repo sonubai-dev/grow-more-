@@ -1,8 +1,17 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Home, LayoutDashboard, SearchX, ArrowLeft } from 'lucide-react';
+import { applyPageSeoMetadata } from '../../lib/seoHead';
 
 export const NotFoundPage: React.FC = () => {
+  useEffect(() => {
+    return applyPageSeoMetadata({
+      title: 'Page Not Found — ZellonAI',
+      description: 'The requested page could not be found on ZellonAI.',
+      canonicalUrl: 'https://zellonai.online/',
+      robots: 'noindex, follow',
+    });
+  }, []);
   return (
     <div
       id="not-found-page"

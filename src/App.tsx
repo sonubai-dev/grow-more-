@@ -28,6 +28,12 @@ const PartnerDashboardPage = lazyWithRetry(() => import('./pages/partner/Partner
 const BlogListPage = lazyWithRetry(() => import('./pages/public/BlogListPage').then(m => ({ default: m.BlogListPage })));
 const BlogPostPage = lazyWithRetry(() => import('./pages/public/BlogPostPage').then(m => ({ default: m.BlogPostPage })));
 const NotFoundPage = lazyWithRetry(() => import('./pages/public/NotFoundPage').then(m => ({ default: m.NotFoundPage })));
+const PricingPage = lazyWithRetry(() => import('./pages/public/PricingPage').then(m => ({ default: m.PricingPage })));
+const ReviewPolicyChecklistPage = lazyWithRetry(() => import('./pages/public/ReviewPolicyChecklistPage').then(m => ({ default: m.ReviewPolicyChecklistPage })));
+const ReviewGatingExplainerPage = lazyWithRetry(() => import('./pages/public/ReviewGatingExplainerPage').then(m => ({ default: m.ReviewGatingExplainerPage })));
+const SectorPlaybookPage = lazyWithRetry(() => import('./pages/public/SectorPlaybookPage').then(m => ({ default: m.SectorPlaybookPage })));
+const AboutPage = lazyWithRetry(() => import('./pages/public/AboutPage').then(m => ({ default: m.AboutPage })));
+const ContactPage = lazyWithRetry(() => import('./pages/public/ContactPage').then(m => ({ default: m.ContactPage })));
 
 // Lazy Loaded Legal & Compliance Pages
 const LegalHubPage = lazyWithRetry(() => import('./pages/legal/LegalHubPage').then(m => ({ default: m.LegalHubPage })));
@@ -86,6 +92,14 @@ export default function App() {
                 <Route path="/blog" element={<BlogListPage />} />
                 <Route path="/blog/:slug" element={<BlogPostPage />} />
                 <Route path="/partner" element={<PartnerDashboardPage />} />
+                <Route path="/pricing" element={<PricingPage />} />
+                <Route path="/review-policy-checklist" element={<ReviewPolicyChecklistPage />} />
+                <Route path="/review-gating-vs-asking-everyone" element={<ReviewGatingExplainerPage />} />
+                <Route path="/for/cafes" element={<SectorPlaybookPage sector="cafes" />} />
+                <Route path="/for/dental-clinics" element={<SectorPlaybookPage sector="dental-clinics" />} />
+                <Route path="/for/salons" element={<SectorPlaybookPage sector="salons" />} />
+                <Route path="/about" element={<AboutPage />} />
+                <Route path="/contact" element={<ContactPage />} />
 
                 {/* Security & Legal Pages */}
                 <Route path="/legal" element={<LegalHubPage />} />

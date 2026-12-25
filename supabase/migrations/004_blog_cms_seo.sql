@@ -1,6 +1,8 @@
 -- ============================================================
 -- ZellonAI Migration 004: SEO/GEO Blog CMS & Seed Articles
 -- Run this script in Supabase SQL Editor.
+-- Note: Seed text updated for Google review policy compliance.
+-- For already-deployed databases, run 006_fix_blog_compliance.sql.
 -- ============================================================
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
@@ -48,8 +50,6 @@ CREATE TRIGGER trg_blogs_updated_at
   EXECUTE FUNCTION public.touch_blogs_updated_at();
 
 -- 3. Strict Row Level Security (RLS)
--- Public users can ONLY SELECT published posts.
--- Public users are strictly blocked from INSERT/UPDATE/DELETE (writes go exclusively through backend SUPABASE_SERVICE_ROLE_KEY APIs).
 ALTER TABLE public.blogs ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "blogs_public_select_published" ON public.blogs;
@@ -59,11 +59,10 @@ CREATE POLICY "blogs_public_select_published"
   TO anon, authenticated
   USING (is_published = true);
 
--- Ensure no direct client write grants leak through
 REVOKE INSERT, UPDATE, DELETE ON public.blogs FROM anon, authenticated;
 GRANT SELECT ON public.blogs TO anon, authenticated;
 
--- 4. Seed 5 High-Converting SEO & AI-Search Ready Blog Posts (Idempotent via ON CONFLICT)
+-- 4. Seed 5 Policy-Safe SEO Blog Posts (Idempotent via ON CONFLICT)
 INSERT INTO public.blogs (
   title,
   slug,
@@ -77,59 +76,55 @@ INSERT INTO public.blogs (
   published_at
 ) VALUES
 (
-  'How to Get More 5-Star Google Reviews for Your Shop in India (2026 Guide)',
+  'How to Ask for Google Reviews Fairly for Your Shop in India (2026 Guide)',
   'how-to-get-more-5-star-google-reviews-for-your-shop-in-india-2026',
-  'Learn proven strategies for Indian shops, clinics, salons, and cafes to turn daily footfall into 5-star Google reviews using counter QR stands and ZellonAI.',
+  'Practical strategies for Indian shops, clinics, salons, and cafes to ask every customer for honest feedback using counter QR stands built around Google''s review policies.',
   $post1$
-For local shops, clinics, salons, restaurants, and electronics stores across India, **Google Reviews are the new word-of-mouth**. When a customer searches *"best dentist near me"* or *"mobile repair shop in Patna"*, Google Maps shows three top businesses first — and more than **87% of Indian buyers compare star ratings and recent review count** before walking in or calling.
+For local shops, clinics, salons, restaurants, and electronics stores across India, **Google Reviews are the new word-of-mouth**. When a customer searches *"dentist near me"* or *"mobile repair shop in Patna"*, Google Maps surfaces local listings along with their ratings and recent customer feedback.
 
-Yet most happy customers walk out of your shop without leaving a review. Not because they were unhappy, but because searching your business name on Google Maps takes too much effort. Meanwhile, the one customer who had a small billing delay or waiting-time issue actively goes online to leave a 1-star rating.
-
-In this 2026 playbook, we show you how Indian business owners are consistently generating **30 to 100+ genuine 5-star Google reviews every month** on autopilot.
+Yet most customers walk out of your shop without leaving a review—often because searching your business name on Google Maps takes too much effort. Making the review link easy to open from a counter QR code helps every customer share their honest experience in their own words.
 
 ## Why Asking Verbally at the Billing Counter Rarely Works
 
-Most shopkeepers ask verbally: *"Bhaiya, Google pe review daal dena."* Customers nod, walk out, and forget within 10 seconds.
+Most shopkeepers ask verbally: *"Bhaiya, Google pe review daal dena."* Customers nod, walk out, and forget quickly.
 
-To turn offline footfall into online social proof, you must eliminate friction completely:
+To make feedback easy without violating review policies:
 
-- **Zero typing required:** Customers should scan once with their phone camera or Google Lens.
-- **Ask at peak happiness:** Request the scan right after billing, service delivery, or a compliment.
-- **Give instant visual direction:** Place a bold, high-contrast A5 counter standee next to your PhonePe/GPay/Paytm QR code.
+- **Zero typing required:** Customers scan once with their phone camera or Google Lens.
+- **Same ask for every customer:** Invite all customers—not just those who appear happy—to share honest feedback.
+- **Give clear visual direction:** Place a clean, high-contrast A5 counter standee next to your billing counter or UPI QR code.
 
-## Step 1: Put a Smart Review QR Code on Your Billing Counter
+## Step 1: Put a Review QR Code on Your Billing Counter
 
-Unlike a static Google link that sends even frustrated customers directly to your public Google profile, **ZellonAI** generates a smart Review QR page (`zellonai.online/r/your-shop`) branded with your shop logo and colors.
+**ZellonAI** generates a branded review page (`zellonai.online/r/your-shop`) designed around Google's review policies: no review gating, no incentives, and no pre-selected stars.
 
-When a customer scans your counter QR code:
+When any customer scans your counter QR code and selects a star rating (1 to 5):
 
-- **Happy customers (4 or 5 stars)** are routed directly to your Google Business Profile "Write a Review" screen in one tap.
-- **AI Review Helper (Optional)** suggests quick authentic wording so busy customers can post in under 15 seconds.
-- **Unhappy customers (1 to 3 stars)** see a polite private feedback form instead of venting publicly on Google.
+- They see **the exact same two choices** regardless of their rating.
+- **Post a review on Google** — opens your Google Business Profile review form directly so they can write in their own words.
+- **Send private feedback** — sends a private note directly to your dashboard inbox so your team can follow up.
 
 ## Step 2: Use Printed A5 Counter Standees and A4 Wall Posters
 
-Digital links alone are easy to forget, especially in busy kirana stores, optical shops, and medical clinics. Inside the ZellonAI dashboard, every business gets a **300 DPI print-ready A5 Counter Stand and A4 Poster** (available as instant PDF and PNG downloads) with your business name, scannable QR code, and clear call-to-action.
+Digital links alone are easy to forget in busy stores and medical clinics. Inside the ZellonAI dashboard, every business can download print-ready **A5 Counter Stand and A4 Poster** files (PDF and PNG) with your business name, scannable QR code, and clear call-to-action.
 
-### Best Placement Spots in Indian Shops
+### Practical Placement Spots in Indian Shops
 
-- **Right beside your UPI QR standee** — customers already have their phone camera open while paying.
-- **Clinic reception desk & salon mirror frame** — ideal while customers wait 30–60 seconds for change or receipts.
-- **Takeaway packaging & paper bags** — sticker printouts turn home delivery orders into evening Google reviews.
+- **Near your billing counter / UPI standee** — customers already have their phone open while completing checkout.
+- **Clinic reception desk & salon mirror frame** — visible while customers wait briefly for receipts or appointments.
+- **Takeaway packaging & paper bags** — gives home delivery customers an easy way to share feedback later.
 
-## Step 3: Reply to Every Single Google Review Within 24 Hours
+## Step 3: Reply to Every Google Review Thoughtfully
 
-Google's local ranking algorithm rewards active owners. Replying to every review with the customer's name and your shop's city keyword signals trust to both shoppers and AI search engines.
+Active, respectful replies show prospective customers that you listen and care.
 
-- Keep replies warm and specific (e.g., *"Thank you Rahul ji for visiting our Gaya showroom!"*).
-- Mention your core service naturally without keyword stuffing.
-- Never offer cash discounts for 5-star reviews — Google's policy strictly prohibits incentivized fake reviews, and genuine organic velocity outperforms risky shortcuts every time.
+- Keep replies warm and specific without sounding scripted.
+- Respond calmly to critical reviews and invite the customer to follow up offline.
+- Never offer discounts, gifts, or cash for positive reviews — Google's policy prohibits incentivized reviews and review gating.
 
-## Start Growing Your 5-Star Reputation Today
+## Start Collecting Honest Feedback Today
 
-You do not need expensive marketing agencies or complex CRM software to dominate your local neighborhood on Google Maps.
-
-**Ready to double your 5-star reviews?** [Create your Free Review QR on ZellonAI](https://zellonai.online/signup) in under 2 minutes, download your printable shop standee, and start converting every happy walk-in customer into a 5-star Google advocate.
+**Ready to set up your counter QR?** [Create your Review QR on ZellonAI](https://zellonai.online/signup) and download your printable standee—same ask and same two choices for every customer.
 $post1$,
   NULL,
   'Google SEO',
@@ -139,49 +134,45 @@ $post1$,
   now() - interval '5 days'
 ),
 (
-  'How to Rank #1 on Google Maps for Local Businesses, Cafes & Clinics',
+  'Google Maps Local SEO Basics for Local Businesses, Cafes & Clinics',
   'how-to-rank-1-on-google-maps-for-local-businesses-cafes-clinics',
-  'A practical Local SEO blueprint for Indian cafes, clinics, coaching centers, and retail stores to hit the Google Maps Top 3 Pack.',
+  'A practical Local SEO overview for Indian cafes, clinics, coaching centers, and retail stores focused on accurate profiles and policy-safe customer feedback.',
   $post2$
-Getting listed on Google Maps is free, yet **over 70% of clicks go strictly to the top 3 results** (known as the Local Pack). Whether you run a neighborhood café in Bengaluru, a dental clinic in Delhi, or a coaching institute in Patna, ranking in the Google Maps Top 3 directly decides how many daily calls, direction requests, and walk-in customers you receive.
+Getting listed on Google Maps is free, and keeping your profile accurate helps nearby customers find your business when they search for your products or services. Whether you run a neighborhood café, a dental clinic, or a coaching institute, clear business details and steady, genuine customer feedback both support local discovery.
 
-Google determines your Local Pack rank using three core pillars: **Relevance**, **Distance**, and **Prominence**. While you cannot move your shop's physical distance, you have full control over Relevance and Prominence.
+Google describes local visibility around three main factors: **Relevance**, **Distance**, and **Prominence**. While you cannot change your shop's physical distance, you can improve Relevance and Prominence through consistent, policy-safe habits.
 
 ## 1. Optimize Your Google Business Profile Categories and Attributes
 
-Most local businesses lose rankings on day one because they pick a vague primary category.
+Start with accurate fundamentals on your Google Business Profile:
 
-- **Choose the exact primary category:** Select *"Dental Clinic"* rather than *"Medical Center"*, or *"South Indian Restaurant"* instead of *"Cafe"* if that is your core offering.
-- **Add 3–5 secondary categories** covering related services (e.g., *Cosmetic Dentist*, *Teeth Whitening Service*).
-- **Complete every service & product field** with realistic INR pricing and local descriptions so AI search tools (Gemini, ChatGPT, Perplexity) extract accurate facts about your shop.
+- **Choose the exact primary category:** Select *"Dental Clinic"* rather than *"Medical Center"*, or *"South Indian Restaurant"* instead of *"Cafe"* if that reflects your core service.
+- **Add relevant secondary categories** covering services you actually provide.
+- **Complete your services, hours, and contact fields** with clear descriptions so customers and search tools see accurate facts about your business.
 
-## 2. Focus on Review Velocity, Not Just Total Count
+## 2. Collect Steady, Genuine Feedback Over Time
 
-Having 200 reviews from 2022 looks outdated compared to a competitor receiving **15 fresh reviews every month in 2026**. Google calls this **Review Velocity**.
+Regular feedback from real customers is more useful than sudden, unnatural spikes.
 
-### Why Steady Weekly Reviews Beat One-Time Spikes
+### Practical Habits That Stay Policy-Safe
 
-- Sudden bursts of 40 reviews in one weekend often trigger Google's spam filter and get removed.
-- Consistent daily scans from real customers using mobile data at your shop counter build unstoppable trust signals.
-- Encouraging customers to mention what they bought (e.g., *"cold coffee", "root canal", "bridal makeup"*) boosts keyword relevance inside Google Maps search.
+- Ask every customer the same neutral question after a visit.
+- Never offer discounts or freebies in exchange for reviews.
+- Avoid shared shop tablets or kiosks for customer Google sign-ins; let customers scan on their own phones.
 
-## 3. Protect Your Star Rating Above 4.5 Stars
+## 3. Listen Through Both Public Reviews and Private Feedback
 
-Cafes and clinics face brutal competition between 4.1★ and 4.8★. Customers filter Maps by *"4.5 and up"*, meaning a single unresolved bad experience can quietly hide your shop from high-intent buyers.
+With **ZellonAI**, every customer who scans your QR code sees the same two choices for every rating (1 to 5 stars): **post a review on Google** in their own words, or **send private feedback** directly to your team. No gating, no incentives, and no pre-selected stars.
 
-Using **ZellonAI Smart Routing**, 5-star customers go straight to Google Maps, while 1-to-3-star feedback goes straight to the owner's private dashboard (with instant Growth Plan email alerts) so you fix service issues privately before they damage your public rating.
+## 4. Maintain NAP Consistency and Real Photos
 
-## 4. Maintain NAP Consistency and Local Photos
+- **Exact NAP (Name, Address, Phone):** Keep your shop name, pin code, and phone number consistent across Google Maps, directories, Instagram, and your website.
+- **Upload real shop photos periodically:** Storefront signage, menus, and clean interiors help visitors recognize your business.
+- **Use Google Posts:** Share updated timings, events, and announcements when relevant.
 
-- **Exact NAP (Name, Address, Phone):** Keep your shop name, pin code, and phone number identical across Google Maps, Justdial, Instagram, and your website.
-- **Upload 2–3 real shop photos weekly:** Storefront signage, happy team moments, menu boards, and clean clinic interiors improve click-through rates dramatically.
-- **Use Google Posts:** Announce festival offers, Sunday timings, and new arrivals once a week.
+## Build Local Trust With Honest Habits
 
-## Turn Your Storefront Into a Google Maps Magnet
-
-Combining an accurate Google Business Profile with daily QR review collection makes ranking #1 predictable and affordable.
-
-**Want automated Google Maps growth?** [Get started free on ZellonAI](https://zellonai.online/signup) and set up your branded review page and counter QR standee in minutes.
+**Want a clean, policy-safe QR feedback page?** [Get started on ZellonAI](https://zellonai.online/signup) to set up your branded review page and printable counter standee.
 $post2$,
   NULL,
   'Google SEO',
@@ -193,45 +184,40 @@ $post2$,
 (
   'Why Every Indian Shop Needs a Review QR Code Next to Their UPI Standee',
   'why-every-indian-shop-needs-a-review-qr-code-next-to-upi-standee',
-  'Indian shoppers already scan UPI standees multiple times a day. Discover how placing a Review QR standee right next to it brings free walk-in customers.',
+  'Indian shoppers already scan UPI standees every day. Learn how placing a policy-safe Review QR standee beside it makes honest feedback easy.',
   $post3$
-Walk into any shop, pharmacy, bakery, barber shop, or electronics outlet in India today, and the very first thing you see on the counter is a **UPI payment standee**. Millions of Indian consumers pull out their smartphone camera multiple times a day without even thinking about it.
+Walk into any shop, pharmacy, bakery, barber shop, or electronics outlet in India today, and one of the first things you see on the counter is a **UPI payment standee**. Shoppers are already comfortable opening their phone camera at checkout.
 
-That habit created the biggest **zero-cost marketing opportunity** for small and medium Indian businesses: placing a **Smart Review QR Standee right next to your UPI QR**.
+Placing a **Review QR Standee near your UPI QR** makes it simple for every customer to share honest feedback without searching manually.
 
 ## The "Phone Already in Hand" Advantage
 
-Traditional marketing asks customers to take out their phone, open a browser, type a website, and fill out a long form. Conversion rates are under 2%.
+Traditional feedback requests ask customers to open a browser, search your business name, and navigate menus. A counter QR reduces friction:
 
-When a Review QR code sits 5 inches away from your UPI scanner:
+- **Simple scan:** Customers can open your feedback page directly from their phone camera.
+- **Same ask for everyone:** Every customer gets the exact same question and the same two choices: post a review on Google or send private feedback.
+- **No gating, no incentives:** Customers write in their own words with no pre-selected stars.
 
-- **Zero extra effort:** The customer already unlocked their smartphone and opened the camera or scanner app.
-- **Instant post-service timing:** Payment happens at the exact moment a purchase is completed.
-- **Sub-15 second flow:** Scanning a ZellonAI QR opens a fast, mobile-first page where tapping 5 stars takes two seconds.
+## Google Reviews Stay Helpful Over Time
 
-## Paid Ads Stop When Money Runs Out — Google Reviews Compound Forever
+Unlike short-lived flyers or one-time ad bursts, genuine customer feedback on your Google Business Profile stays visible to future shoppers researching your business.
 
-Many local businesses spend ₹5,000 to ₹15,000 every month on boosted Instagram posts or local flyers. The moment you stop paying, your visibility drops back to zero.
+1. Honest reviews help new visitors understand what to expect.
+2. Thoughtful owner replies show responsiveness and care.
+3. Private feedback notes give your team actionable ideas for service improvements.
 
-Every 5-star Google review you collect via a counter QR standee stays on Google Maps permanently:
+## Transparent Pricing for Indian Shops
 
-1. Your **Google Maps rank climbs higher** for local `"near me"` searches.
-2. **Organic clicks and phone calls rise month after month** with zero ad spend.
-3. New customers arriving in town choose your shop instantly over competitors with fewer reviews.
+With **ZellonAI**, creating your branded Review Page and downloading an **A5 counter poster or A4 wall standee** is quick and straightforward:
 
-## How Much Does a Counter Review QR Cost?
+- **14-Day Free Trial:** Generate your shop QR, test the two-choice flow, and print your counter poster.
+- **Starter Plan (₹99/month):** Built for single-shop owners with unlimited QR scans, printable posters, and a private feedback inbox.
+- **Growth Plan (₹499/month):** Up to 3 business locations and instant email alerts for private feedback.
+- **Enterprise Plan (₹1,499/month):** Unlimited locations, multi-tenant portal, custom domain support, and webhooks.
 
-With **ZellonAI**, creating your branded Review Page and downloading an **A5 counter poster or A4 wall standee** takes less than 2 minutes.
+## Print Yours Today
 
-- **14-Day Free Trial:** Generate your shop QR, test smart routing, and paste the poster on your counter today.
-- **Starter Plan (₹99/month):** Built for single-shop owners who want unlimited scans, printable A5/A4 posters, and clean feedback tracking.
-- **Growth Plan (₹499/month):** Ideal for growing brands with up to 3 shop locations and instant low-rating email alerts.
-
-## Print Yours Today and Watch Every Customer Count
-
-Every customer who pays via UPI today can bring you three new customers tomorrow through Google Maps.
-
-**Create your shop's counter standee now:** [Generate your Free Review QR on ZellonAI](https://zellonai.online/?ref=blog_upi) and place it next to your UPI standee before your next customer checks out.
+**Create your shop's counter standee:** [Generate your Review QR on ZellonAI](https://zellonai.online/?ref=blog_upi) and invite every customer to share honest feedback.
 $post3$,
   NULL,
   'Business Growth',
@@ -241,48 +227,44 @@ $post3$,
   now() - interval '3 days'
 ),
 (
-  'How to Handle Negative Customer Feedback Before It Hurts Your Google Rating',
+  'How to Handle Negative Customer Feedback Professionally and Build Trust',
   'how-to-handle-negative-customer-feedback-before-it-hurts-google-rating',
-  'One angry 1-star review can cost dozens of future customers. Learn how smart feedback interception and fast private resolution protect your Google rating.',
+  'Constructive criticism helps improve your business. Learn how to offer a private feedback channel fairly—without review gating—and respond calmly to critical reviews.',
   $post4$
-Every business owner knows the sinking feeling of opening Google Maps and seeing an unexpected **1-star review** from a customer you could have easily helped if they had simply spoken to you first.
+Every business owner eventually receives a critical review or hears about an unhappy visit. Constructive feedback is valuable for improving service quality—and handling it respectfully builds credibility with future customers.
 
-Industry studies show that **it takes roughly 10 to 12 new 5-star reviews to recover the average rating drop from a single 1-star review**. Even worse, 94% of consumers say a string of unanswered negative reviews makes them choose a competitor.
+Importantly, **Google's review policies prohibit review gating** (blocking unhappy customers from posting publicly or only inviting satisfied customers to Google). The right approach is transparency: give every customer the option to share publicly on Google **or** send private feedback directly to your team.
 
-The solution is not deleting criticism — in fact, genuine constructive feedback is gold for improving service quality. The smart move is **routing unhappy feedback to your private inbox before it reaches public search results**.
+## Why Offering a Fair Private Channel Helps
 
-## Why Dissatisfied Customers Vent Publicly
-
-When customers leave feeling unheard, angry, or ignored at a busy counter, Google Maps becomes their megaphone. Most unhappy customers just want:
+When a customer has an issue during a visit, they often just want:
 
 - To feel listened to quickly by the owner or manager.
-- A straightforward apology, replacement, or clarification.
-- A simple channel to share what went wrong without arguing in front of other shoppers.
+- A straightforward apology, clarification, or practical resolution.
+- An easy way to reach the business directly if they prefer a private conversation.
 
-## How ZellonAI Smart Feedback Routing Works
+## How ZellonAI Handles Every Rating Fairly
 
-Instead of sending every QR scan blindly to Google Maps, ZellonAI uses a **Smart Star Gate**:
+On **ZellonAI**, every customer sees the **same question and the same two choices** regardless of whether they select 1, 2, 3, 4, or 5 stars:
 
-### 1. Ratings 4 Stars & Above → Public Google Review
-Satisfied shoppers tap **4 or 5 stars** and immediately see a direct button to post their appreciation on Google Business Profile — compounding your positive online reputation.
+### 1. Post a Review on Google
+Any customer can open your Google Business Profile review form directly and share their honest experience in their own words. Stars are never pre-selected.
 
-### 2. Ratings 1 to 3 Stars → Private Owner Resolution Form
-If a customer selects **1, 2, or 3 stars**, ZellonAI gently opens a **private feedback form** asking what went wrong, along with their optional phone number or email so your team can resolve it directly.
+### 2. Send Private Feedback to Your Team
+Any customer can also choose to send a private note with optional contact details directly to your ZellonAI dashboard inbox.
 
 ### 3. Instant Alerts on the ₹499 Growth Plan
-When a Growth Plan business receives a 1–3 star private submission, ZellonAI sends a **single clean real-time alert email** directly to the business owner with the star rating, comment, and customer contact details — enabling you to call the customer back within 15 minutes and turn a critic into a loyal repeat buyer.
+Growth Plan businesses receive email alerts when customers submit private low-rating feedback, so your team can follow up promptly and resolve concerns thoughtfully.
 
-## 3-Step Framework to Recover Any Unhappy Customer
+## 3-Step Framework to Respond to Critical Feedback
 
-1. **Call or message within 2 hours:** Acknowledge their concern calmly without getting defensive.
-2. **Offer a practical fix:** Whether it is an exchange, complimentary follow-up check, or small goodwill gesture, resolving the issue locally builds immense respect.
-3. **Update your internal checklist:** Track recurring feedback themes in your ZellonAI Analytics tab so staff fix root causes permanently.
+1. **Follow up promptly:** Acknowledge their concern calmly without getting defensive.
+2. **Offer a practical fix:** Listen to what happened and explain what you can do to make it right or improve next time.
+3. **Track recurring themes:** Review feedback patterns inside your ZellonAI Analytics tab to address root causes.
 
-## Protect Every Star You Have Earned
+## Build Trust Through Honest Listening
 
-Do not wait until a preventable misunderstanding lowers your Google Maps average.
-
-**Give unhappy customers a private voice and let happy customers shine on Google:** [Start your free trial on ZellonAI](https://zellonai.online/signup) today.
+**Give every customer a fair voice:** [Start your free trial on ZellonAI](https://zellonai.online/signup) today.
 $post4$,
   NULL,
   'Business Growth',
@@ -292,47 +274,34 @@ $post4$,
   now() - interval '2 days'
 ),
 (
-  'Earn ₹50 Per Active Business: Complete Guide to the ZellonAI Student & Freelancer Program',
+  'Earn Recurring Commission: Guide to the ZellonAI Student & Freelancer Program',
   'earn-50-per-active-business-zellonai-student-freelancer-program',
-  'Step-by-step playbook for college students and freelancers in India to earn ₹50 per paid shop via the ZellonAI Partner Program with direct UPI payouts.',
+  'Step-by-step guide for college students and freelancers in India to earn recurring commissions for up to 5 paid billing months per active shop via the ZellonAI Partner Program.',
   $post5$
-Looking for a genuine, skill-building side income during college or freelancing without paying any joining fee or selling spammy courses?
+Looking for a straightforward side income during college or freelancing with zero joining fee?
 
-The **ZellonAI Student & Freelancer Partner Program** lets students, campus ambassadors, and local digital freelancers earn **₹50 commission for every shop, café, clinic, or salon they help activate on a ZellonAI paid plan** — paid directly via **UPI** once your available balance hits ₹200.
+The **ZellonAI Student & Freelancer Partner Program** lets students, campus ambassadors, and local digital freelancers earn recurring commissions for up to **5 paid billing months** per active shop they refer—paid directly via **UPI** once available balance reaches ₹200.
 
-## Why Local Shops Happily Say "Yes" to ZellonAI
+## Why Local Shops Use ZellonAI
 
-Unlike selling expensive websites (₹15,000+) that small shopkeepers hesitate to buy, ZellonAI solves an obvious pain point at pocket-friendly pricing:
+- **14-day free trial + printable A5/A4 counter QR standee** — shopkeepers can test the flow before subscribing.
+- **Transparent pricing:** Starter plan is **₹99/month**, Growth plan is **₹499/month**, and Enterprise is **₹1,499/month**.
+- **Built around Google's review policies:** Same ask and same two choices for every customer—post on Google or send private feedback. No gating, no incentives, no pre-selected stars.
 
-- **Free 14-day trial + instant printable A5/A4 counter QR standee** — shopkeepers see results immediately.
-- **Starter plan is just ₹99/month** (less than ₹3.50/day) and **Growth plan is ₹499/month**.
-- Every medical clinic, coaching class, salon, café, and mobile store already wants higher Google Maps ratings.
+## How the 5-Month Recurring Commission Works
 
-## How the Partner Commission Rule Works (100% Transparent)
+1. **Get your unique Partner Referral Link:** Sign up free at `zellonai.online/partner` and receive your trackable code (for example, `zellonai.online/?ref=RAHUL2026`).
+2. **Onboard local businesses using your link:** When a shopkeeper signs up through your link, they appear in your Partner Dashboard as **`Free Signup`**.
+3. **Earn on paid billing cycles (up to 5 months):** Free trial signups alone do **not** credit commission.
+   - **₹99 Starter Plan Referral:** **₹50/month × 5 months** (up to ₹250 per shop).
+   - **₹499 Growth Plan Referral:** **50% revenue share/month × 5 months** (₹249.50/month, up to ₹1,247.50 per shop).
+4. **Withdraw via UPI:** Save your UPI ID inside `/partner`. Once your available balance reaches **₹200**, click **Request Payout** and receive an admin-verified UPI transfer with a UTR confirmation email.
 
-Let us be completely clear so you know exactly when earnings are credited:
+## Join the Partner Program
 
-1. **Get your unique Partner Referral Link:** Sign up free at `zellonai.online/partner` and get your trackable code (for example, `zellonai.online/?ref=RAHUL2026`).
-2. **Onboard local businesses using your link:** When a shopkeeper opens your referral link and signs up, they appear immediately in your Partner Dashboard as **`Free Signup`**.
-3. **Earn ₹50 when they activate a paid plan:** Free trial signups alone do **not** credit commission (preventing fake spam signups). As soon as the shop subscribes to the ₹99 or ₹499 paid plan, Razorpay's webhook verifies the payment and automatically credits **₹50** to your balance with an email notification (`Paid Active - ₹50 Earned`).
-4. **Withdraw cleanly via UPI:** Save your UPI ID (`yourname@okicici`, `@ybl`, etc.) inside `/partner`. Once your available balance reaches **₹200** (just 4 paid shops!), click **Request Payout** and receive your money with a verified UTR confirmation email.
+Zero joining fee and clear tracking inside your dashboard.
 
-## Realistic Weekly Playbook for Students
-
-### Offline Neighborhood Walk (Best Conversion)
-Walk through your college market street for 90 minutes on Saturday:
-- Show a sample printable QR counter poster on your phone.
-- Help interested salon, café, and clinic owners scan your `/partner` referral link right on their counter and set up their Google Review link in 2 minutes.
-- Help them print the A5 poster from a nearby ₹10 print shop — shopkeepers love hands-on service!
-
-### WhatsApp & Freelancer Outreach
-Already designing logos, social posts, or visiting cards for local businesses? Add a **Review QR Poster** as a value-add bonus using your referral link, and earn recurring goodwill plus ₹50 per activated paid shop.
-
-## Join the Partner Program in 60 Seconds
-
-Zero investment. Zero inventory. Real B2B SaaS sales experience + real UPI income while studying.
-
-**Ready to start earning?** [Visit the ZellonAI Partner Portal (`/partner`)](https://zellonai.online/partner), claim your unique referral code, and onboard your first local shop today!
+**Ready to start?** [Visit the ZellonAI Partner Portal (`/partner`)](https://zellonai.online/partner), claim your unique referral code, and share ZellonAI with local businesses in your network.
 $post5$,
   NULL,
   'Freelancing',

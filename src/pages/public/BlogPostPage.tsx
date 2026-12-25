@@ -71,7 +71,7 @@ export const BlogPostPage: React.FC = () => {
       description: post.excerpt || post.title,
       canonicalUrl,
       ogType: 'article',
-      ogImage: post.coverImage || 'https://zellonai.online/og-image.svg',
+      ogImage: post.coverImage || 'https://zellonai.online/og-image.png',
       publishedTime: post.publishedAt || post.createdAt,
       modifiedTime: post.updatedAt || post.publishedAt,
       authorName: post.authorName,
@@ -209,19 +209,54 @@ export const BlogPostPage: React.FC = () => {
                 <MarkdownRenderer content={post.content} />
               </div>
 
-              {/* Tags */}
-              {post.tags.length > 0 && (
-                <div className="mt-8 pt-6 border-t border-slate-100 flex flex-wrap gap-2">
-                  {post.tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-medium"
-                    >
-                      #{tag}
+              {/* Tags & Cite This Guide */}
+              <div className="mt-8 pt-6 border-t border-slate-100 space-y-4">
+                {post.tags.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {post.tags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-medium"
+                      >
+                        #{tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-1">
+                  <p>
+                    <strong className="text-slate-900">Published by:</strong>{' '}
+                    <Link to="/about" className="text-indigo-600 hover:underline font-medium">
+                      {post.authorName || 'ZellonAI Team'} (Solita Solutions)
+                    </Link>
+                    {' • '}
+                    <span>
+                      Updated{' '}
+                      {new Date(post.updatedAt || post.publishedAt || post.createdAt).toLocaleDateString('en-IN', {
+                        day: 'numeric',
+                        month: 'long',
+                        year: 'numeric',
+                      })}
                     </span>
-                  ))}
+                  </p>
+                  <p>
+                    <strong className="text-slate-900">Cite this guide:</strong> &ldquo;{post.title},&rdquo; ZellonAI (Solita Solutions), https://zellonai.online/blog/{post.slug}.
+                  </p>
                 </div>
-              )}
+
+                <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs font-semibold text-indigo-600">
+                  <Link to="/review-policy-checklist" className="hover:underline">
+                    Google-Safe Review Checklist →
+                  </Link>
+                  <Link to="/review-gating-vs-asking-everyone" className="hover:underline">
+                    Review Gating vs Asking Everyone →
+                  </Link>
+                  <Link to="/pricing" className="hover:underline">
+                    View Canonical INR Pricing →
+                  </Link>
+                </div>
+              </div>
             </Card>
 
             {/* Bottom Dual Viral CTA Banner */}

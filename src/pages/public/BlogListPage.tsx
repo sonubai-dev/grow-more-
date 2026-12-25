@@ -38,9 +38,9 @@ export const BlogListPage: React.FC = () => {
 
   useEffect(() => {
     const cleanMeta = applyPageSeoMetadata({
-      title: 'ZellonAI Blog — Google Reviews, Local SEO & Shop Growth Guides (India)',
+      title: 'ZellonAI Blog — Google-Safe Review & Local SEO Guides',
       description:
-        'Actionable guides for Indian shopkeepers, clinics, cafes, and student freelancers on ranking #1 on Google Maps, smart QR posters, and earning ₹50 per referral.',
+        'Practical guides for Indian shops, clinics, cafes, and freelancers on asking for Google reviews fairly, counter QR placement, and handling negative feedback.',
       canonicalUrl: 'https://zellonai.online/blog',
       ogType: 'website',
     });
@@ -113,10 +113,10 @@ export const BlogListPage: React.FC = () => {
             ZellonAI Resource Hub
           </div>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight max-w-3xl mx-auto">
-            Local SEO, Google Reviews &amp; Growth Playbooks for Indian Shops
+            Google-Safe Review Guides &amp; Playbooks for Indian Shops
           </h1>
           <p className="text-base sm:text-lg text-slate-600 mt-4 max-w-2xl mx-auto leading-relaxed">
-            Learn how clinics, cafés, salons, and retail stores turn daily UPI footfall into 5-star Google reviews — and how students earn 5-month recurring commissions.
+            Practical guides on counter QR placement, asking every customer fairly, and handling private feedback — plus our 5-month recurring partner program.
           </p>
 
           {/* Category Filter Pills */}
@@ -261,21 +261,21 @@ export const BlogListPage: React.FC = () => {
         <div className="mt-14 rounded-3xl bg-slate-900 text-white p-8 sm:p-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div>
             <h2 className="text-2xl font-bold tracking-tight">
-              Ready to get 5-star Google reviews on autopilot?
+              Set up one QR code with the same two choices for every customer
             </h2>
             <p className="text-sm text-slate-300 mt-1.5 max-w-xl">
-              Create your branded counter Review QR poster in 2 minutes, or join our Student &amp; Freelancer program to earn ₹50 per active shop.
+              Print your counter QR poster and let every customer post on Google or send private feedback — or join our 5-month recurring Partner Program.
             </p>
           </div>
           <div className="flex flex-wrap gap-3 shrink-0">
             <Link to="/signup">
               <Button variant="primary" size="md" rightIcon={<ArrowRight className="w-4 h-4" />}>
-                Create Free QR
+                Start Free Trial
               </Button>
             </Link>
             <Link to="/partner">
               <Button variant="outline-white" size="md">
-                Join Partner Program (₹50)
+                Partner Program (5-Mo Recurring)
               </Button>
             </Link>
           </div>

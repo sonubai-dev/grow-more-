@@ -301,7 +301,7 @@ export const BusinessProfilePage: React.FC = () => {
               onChange={(e) => setEmail(e.target.value)}
               required
               leftIcon={<Mail className="w-4 h-4" />}
-              helperText="Receives urgent alerts on negative 1–3 star complaints"
+              helperText="Receives private feedback alerts (Growth plan)"
             />
 
             <Input

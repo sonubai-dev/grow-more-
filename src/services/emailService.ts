@@ -8,7 +8,7 @@
  * 3. Subscription Reminder (sendSubscriptionReminderEmail)
  * 4. Subscription Success (sendSubscriptionSuccessEmail)
  * 5. Subscription Failed (sendSubscriptionFailedEmail)
- * 6. Low Rating Interception Alert (1-3 stars) (sendNegativeReviewAlert)
+ * 6. Private Feedback Alert (sendNegativeReviewAlert)
  * 7. Marketing Updates & Broadcasts (sendMarketingUpdate)
  * 8. Enterprise Plan Inquiries (sendEnterpriseLeadEmail)
  */
@@ -202,7 +202,7 @@ export async function sendWelcomeEmail(params: WelcomeEmailParams): Promise<{ su
             <span class="badge">₹99 Starter Plan — 14-Day Free Trial Active</span>
             <div class="greeting">Hi ${params.ownerName || 'Partner'},</div>
             <div class="intro">
-              Congratulations on setting up <strong>${params.businessName}</strong>! ZellonAI helps you capture 5-star Google Reviews on autopilot while intercepting negative feedback privately before it harms your public reputation.
+              Congratulations on setting up <strong>${params.businessName}</strong>! ZellonAI helps you collect honest customer feedback with one QR code — built around Google's review policies, with the same two choices for every customer.
             </div>
 
             <div class="card">
@@ -211,10 +211,10 @@ export async function sendWelcomeEmail(params: WelcomeEmailParams): Promise<{ su
             </div>
 
             <div class="steps">
-              <div style="font-weight: 700; margin-bottom: 12px; color: #0f172a; font-size: 15px;">How ZellonAI Protects & Boosts Your Rating:</div>
-              <div class="step"><strong>1. Share your link:</strong> Display your QR code stand or send your review link via WhatsApp or SMS to happy customers.</div>
-              <div class="step"><strong>2. 5-Star Boost:</strong> Happy customers (4-5★) are directed directly to your official Google Reviews page.</div>
-              <div class="step"><strong>3. Private Interception:</strong> Unhappy ratings (1-3★) are privately routed to your dashboard inbox so you can resolve them before they affect your public rating.</div>
+              <div style="font-weight: 700; margin-bottom: 12px; color: #0f172a; font-size: 15px;">How ZellonAI Works for Every Customer:</div>
+              <div class="step"><strong>1. Share your link:</strong> Display your QR code stand or send your review link via WhatsApp or SMS to customers.</div>
+              <div class="step"><strong>2. Same Ask, Both Choices:</strong> For every rating (1–5 stars), customers see both options: post a review on Google or send private feedback.</div>
+              <div class="step"><strong>3. Private Feedback Inbox:</strong> Private notes arrive directly in your dashboard inbox so you can follow up and improve your service.</div>
             </div>
 
             <div class="btn-container">
@@ -232,7 +232,7 @@ export async function sendWelcomeEmail(params: WelcomeEmailParams): Promise<{ su
 
   return sendEmail({
     to: params.to,
-    subject: `🚀 Welcome to ZellonAI — ${params.businessName} is ready for 5-Star Reviews!`,
+    subject: `Welcome to ZellonAI — ${params.businessName} QR Feedback Page is Ready`,
     html,
   });
 }
@@ -288,10 +288,10 @@ export async function sendSubscriptionStartedEmail(params: SubscriptionStartedPa
               <div class="plan-title">${plan}</div>
               <div class="plan-price">Billing: ${amount}</div>
               <ul class="features">
-                <li>✅ <strong>1 to 3 Star Interception:</strong> Negative feedback is routed privately to your dashboard.</li>
-                <li>✅ <strong>5-Star Google Acceleration:</strong> Direct Google review rerouting.</li>
+                <li>✅ <strong>Same Ask, Both Choices:</strong> Every customer can post on Google or send private feedback.</li>
+                <li>✅ <strong>Private Feedback Inbox:</strong> Read and respond to private customer notes in your dashboard.</li>
                 ${isGrowthOrHigher
-                  ? `<li>✅ <strong>Instant 1–3★ Email Alerts:</strong> Immediate notification via email on every low rating.</li>
+                  ? `<li>✅ <strong>Instant Private Feedback Email Alerts:</strong> Email notifications when customers submit private low-rating feedback.</li>
                      <li>✅ <strong>Multi-Location & QR Stand Support:</strong> Up to 3 locations with unlimited customer scans.</li>`
                   : `<li>✅ <strong>Single Location & QR Stand Support:</strong> 1 location with unlimited customer scans.</li>`
                 }
@@ -359,13 +359,13 @@ export async function sendTrialExpiredEmail(params: TrialExpiredEmailParams): Pr
           <div class="body">
             <div class="greeting">Hi ${params.ownerName || 'Partner'},</div>
             <div class="message">
-              Your 14-day free trial for <strong>${params.businessName}</strong> has completed. To ensure your public review portal continues routing 5-star reviews to Google Maps and shielding private negative feedback, please activate your plan.
+              Your 14-day free trial for <strong>${params.businessName}</strong> has completed. To keep your QR feedback page and private feedback inbox active, please activate your plan.
             </div>
 
             <div class="alert-box">
               <div class="alert-title">Starter Plan — ₹99 / month</div>
               <p style="margin: 0; font-size: 14px; color: #c2410c;">
-                Continue with 1-to-3 star private feedback shielding, 5-star Google review acceleration, and QR stand support.
+                Continue with one-tap Google review option, private feedback inbox, and printable QR stand support.
               </p>
             </div>
 
@@ -450,7 +450,7 @@ export async function sendSubscriptionReminderEmail(params: SubscriptionReminder
             </div>
 
             <p class="message">
-              Your service will continue automatically without any interruption to your Google review routing or 1-3 star negative feedback interception.
+              Your service will continue automatically without any interruption to your QR feedback page or private inbox alerts.
             </p>
 
             <div class="btn-container">
@@ -652,7 +652,7 @@ export async function sendSubscriptionFailedEmail(params: SubscriptionFailedPara
 }
 
 // ==========================================
-// 6. LOW RATING INTERCEPTION ALERT (1-3 STARS — GROWTH ₹499+ ONLY)
+// 6. PRIVATE FEEDBACK EMAIL ALERT (GROWTH ₹499+ ONLY)
 // ==========================================
 export async function sendNegativeReviewAlert(params: NegativeReviewAlertParams): Promise<{ success: boolean; id?: string; error?: string }> {
   const statusLower = String(params.status || '').toLowerCase();
@@ -699,13 +699,13 @@ export async function sendNegativeReviewAlert(params: NegativeReviewAlertParams)
       <body>
         <div class="container">
           <div class="header">
-            <h1>⚠️ Attention: Negative Feedback Intercepted</h1>
-            <p>ZellonAI protected your public Google rating by keeping this private.</p>
+            <h1>📩 New Private Feedback Received</h1>
+            <p>A customer chose to send private feedback directly to your team.</p>
           </div>
           <div class="body">
-            <span class="alert-badge">Intercepted Rating (1-3★) • ${planLabel}</span>
+            <span class="alert-badge">Private Feedback (${params.rating}★) • ${planLabel}</span>
             <div style="font-size: 16px; color: #334155; margin-bottom: 18px;">
-              A customer left a <strong>${params.rating}-Star</strong> review for <strong>${params.businessName}</strong>. This was <em>not</em> posted to Google Reviews.
+              A customer submitted a <strong>${params.rating}-Star</strong> private feedback note for <strong>${params.businessName}</strong>.
             </div>
 
             <div class="rating-box">
@@ -756,7 +756,7 @@ export async function sendNegativeReviewAlert(params: NegativeReviewAlertParams)
 
   return sendEmail({
     to: allRecipients,
-    subject: `⚠️ [${planLabel}] Low Rating Alert (${params.rating}★) Intercepted for ${params.businessName}`,
+    subject: `📩 [${planLabel}] Private Feedback Alert (${params.rating}★) for ${params.businessName}`,
     html,
   });
 }

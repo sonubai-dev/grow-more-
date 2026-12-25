@@ -191,13 +191,13 @@ export const PlanUpgradeModal: React.FC<PlanUpgradeModalProps> = ({
                   <div className="w-5 h-5 rounded-md bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
                     <ShieldCheck className="w-3.5 h-3.5" />
                   </div>
-                  <span>Google 5-Star Reviews Filter</span>
+                  <span>One-Tap Google Review Option</span>
                 </div>
                 <div className="flex items-center gap-2.5">
                   <div className="w-5 h-5 rounded-md bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
                     <Check className="w-3.5 h-3.5" />
                   </div>
-                  <span>1-3 Star Feedback Shielding</span>
+                  <span>Private Feedback Inbox</span>
                 </div>
                 <div className="flex items-center gap-2.5">
                   <div className="w-5 h-5 rounded-md bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
@@ -283,7 +283,7 @@ export const PlanUpgradeModal: React.FC<PlanUpgradeModalProps> = ({
                   <div className="w-5 h-5 rounded-md bg-blue-600 text-white flex items-center justify-center shrink-0">
                     <Check className="w-3.5 h-3.5" />
                   </div>
-                  <span>Instant 1–3★ Low-Rating Email Alerts</span>
+                  <span>Instant Alerts for Private Feedback</span>
                 </div>
                 <div className="flex items-center gap-2.5">
                   <div className="w-5 h-5 rounded-md bg-blue-600 text-white flex items-center justify-center shrink-0">

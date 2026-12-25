@@ -18,11 +18,11 @@ export const Footer: React.FC = () => {
               </span>
             </div>
             <p className="text-xs text-slate-400 leading-relaxed">
-              The modern customer feedback and Google Review engine built for growth-minded local businesses, dental practices, restaurants, and clinics.
+              Google-safe counter QR feedback and review request software for Indian local businesses, clinics, cafes, and salons.
             </p>
             <div className="flex flex-col gap-1.5 text-xs text-slate-500 pt-2">
               <span className="inline-flex items-center gap-1.5">
-                <Shield className="w-3.5 h-3.5 text-emerald-400" /> Google API Compliant
+                <Shield className="w-3.5 h-3.5 text-emerald-400" /> Built Around Google&apos;s Policies
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <Lock className="w-3.5 h-3.5 text-indigo-400" /> 256-Bit SSL Encrypted
@@ -32,24 +32,26 @@ export const Footer: React.FC = () => {
 
           {/* Navigation Links */}
           <div>
-            <h4 className="text-xs font-bold text-white uppercase tracking-wider mb-4">Product</h4>
+            <h4 className="text-xs font-bold text-white uppercase tracking-wider mb-4">Product &amp; Sectors</h4>
             <ul className="space-y-2.5 text-sm">
-              <li><a href="#features" className="hover:text-white transition-colors">Core Features</a></li>
-              <li><a href="#how-it-works" className="hover:text-white transition-colors">How It Works</a></li>
-              <li><a href="#pricing" className="hover:text-white transition-colors">Pricing Plans</a></li>
-              <li><a href="https://g.page/r/CaN_yK2UD5qJEBM/review" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors text-amber-400 flex items-center gap-1"><Star className="w-3 h-3 fill-amber-400" /> Sample Review Page</a></li>
+              <li><a href="/#features" className="hover:text-white transition-colors">Core Features</a></li>
+              <li><a href="/#how-it-works" className="hover:text-white transition-colors">How It Works</a></li>
+              <li><Link to="/pricing" className="hover:text-white transition-colors">Pricing (INR)</Link></li>
+              <li><Link to="/for/cafes" className="hover:text-white transition-colors">For Cafes &amp; Restaurants</Link></li>
+              <li><Link to="/for/dental-clinics" className="hover:text-white transition-colors">For Dental Clinics</Link></li>
+              <li><Link to="/for/salons" className="hover:text-white transition-colors">For Salons &amp; Spas</Link></li>
             </ul>
           </div>
 
           <div>
-            <h4 className="text-xs font-bold text-white uppercase tracking-wider mb-4">Platform</h4>
+            <h4 className="text-xs font-bold text-white uppercase tracking-wider mb-4">Resources</h4>
             <ul className="space-y-2.5 text-sm">
-              <li><Link to="/dashboard" className="hover:text-white transition-colors">Business Dashboard</Link></li>
-              <li><Link to="/blog" className="hover:text-white transition-colors">Blog &amp; SEO Guides</Link></li>
+              <li><Link to="/blog" className="hover:text-white transition-colors">Blog &amp; Guides</Link></li>
+              <li><Link to="/review-policy-checklist" className="hover:text-white transition-colors">Review Policy Checklist</Link></li>
+              <li><Link to="/review-gating-vs-asking-everyone" className="hover:text-white transition-colors">Review Gating Guide</Link></li>
               <li><Link to="/partner" className="hover:text-emerald-400 transition-colors text-emerald-400/90 font-medium">Partner Program (5-Mo Recurring)</Link></li>
-              <li><Link to="/admin" className="hover:text-white transition-colors">Admin Portal</Link></li>
-              <li><Link to="/login" className="hover:text-white transition-colors">Sign In</Link></li>
-              <li><Link to="/signup" className="hover:text-white transition-colors">Create Free Account</Link></li>
+              <li><Link to="/about" className="hover:text-white transition-colors">About Us</Link></li>
+              <li><Link to="/contact" className="hover:text-white transition-colors">Contact</Link></li>
             </ul>
           </div>
 

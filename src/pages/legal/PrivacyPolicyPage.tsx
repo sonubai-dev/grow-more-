@@ -119,7 +119,7 @@ export const PrivacyPolicyPage: React.FC = () => {
             <div className="flex items-start gap-3 p-3 bg-slate-50 rounded-xl border border-slate-200">
               <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
               <div>
-                <strong>Seamless Review Acceleration:</strong> Connecting 4-star and 5-star customer ratings seamlessly to the business&apos;s verified Google Maps review entry point.
+                <strong>Customer Review Choice:</strong> Connecting every customer rating (1 to 5 stars) equally to both the business&apos;s Google review link and the optional private feedback form.
               </div>
             </div>
             <div className="flex items-start gap-3 p-3 bg-slate-50 rounded-xl border border-slate-200">

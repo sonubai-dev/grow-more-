@@ -92,14 +92,12 @@ export const InteractiveReviewSandbox: React.FC = () => {
 
   const currentDisplayRating = hoverRating !== null ? hoverRating : rating;
 
-  const isPositive = currentDisplayRating >= 4;
-
   const ratingLabels: Record<number, { text: string; mood: string }> = {
-    1: { text: 'Terrible Experience', mood: '😡 Unhappy Customer' },
-    2: { text: 'Poor Quality', mood: '😕 Disappointed' },
-    3: { text: 'Average / Neutral', mood: '😐 Needs Improvement' },
-    4: { text: 'Good Experience', mood: '🙂 Satisfied Customer' },
-    5: { text: 'Outstanding & Loved It!', mood: '🤩 Super Happy Advocate' },
+    1: { text: 'Terrible Experience', mood: '1-Star Selection' },
+    2: { text: 'Poor Quality', mood: '2-Star Selection' },
+    3: { text: 'Average / Neutral', mood: '3-Star Selection' },
+    4: { text: 'Good Experience', mood: '4-Star Selection' },
+    5: { text: 'Great Experience', mood: '5-Star Selection' },
   };
 
   return (
@@ -117,11 +115,11 @@ export const InteractiveReviewSandbox: React.FC = () => {
           </div>
 
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-tight">
-            See How ZellonAI <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-emerald-400">Protects Your Business</span>
+            See How ZellonAI <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-emerald-400">Works for Every Customer</span>
           </h2>
 
           <p className="text-slate-400 text-base sm:text-lg leading-relaxed">
-            Type your business name and test any star rating below. Watch how positive customers are routed to Google Maps while negative feedback is safely intercepted.
+            Type your business name and tap any star rating below. Every customer gets the same question and the same two choices: post a review on Google or send private feedback.
           </p>
         </div>
 
@@ -228,46 +226,21 @@ export const InteractiveReviewSandbox: React.FC = () => {
               </div>
 
               {/* Dynamic Logic Explanation Card */}
-              <div
-                className={`rounded-xl p-4 border transition-all ${
-                  isPositive
-                    ? 'bg-emerald-950/40 border-emerald-500/50 text-emerald-200'
-                    : 'bg-amber-950/40 border-amber-500/50 text-amber-200'
-                }`}
-              >
+              <div className="rounded-xl p-4 border bg-slate-900/70 border-emerald-500/40 text-emerald-200 transition-all">
                 <div className="flex items-start gap-3">
-                  {isPositive ? (
-                    <div className="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
-                      <CheckCircle2 className="w-5 h-5" />
-                    </div>
-                  ) : (
-                    <div className="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0 mt-0.5">
-                      <ShieldCheck className="w-5 h-5" />
-                    </div>
-                  )}
+                  <div className="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
+                    <ShieldCheck className="w-5 h-5" />
+                  </div>
 
                   <div className="space-y-1">
-                    <p className="font-bold text-sm text-white flex items-center gap-2">
-                      {isPositive ? (
-                        <>
-                          <span className="text-emerald-400">Google Review Boost Active!</span>
-                          <span className="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded font-mono">
-                            4-5 STARS
-                          </span>
-                        </>
-                      ) : (
-                        <>
-                          <span className="text-amber-400">Negative Review Shielded!</span>
-                          <span className="text-[10px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded font-mono">
-                            1-3 STARS
-                          </span>
-                        </>
-                      )}
+                    <p className="font-bold text-sm text-white flex flex-wrap items-center gap-2">
+                      <span className="text-emerald-400">Same Ask, Both Choices</span>
+                      <span className="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded font-mono">
+                        {currentDisplayRating} STAR{currentDisplayRating > 1 ? 'S' : ''}
+                      </span>
                     </p>
                     <p className="text-xs leading-relaxed text-slate-300">
-                      {isPositive
-                        ? 'Customer is guided directly to your Google Business Profile to publish their glowing 5-star review on Google Maps in under 10 seconds!'
-                        : 'Google review link is hidden! Instead, customer writes a private internal feedback note so your team can resolve it privately before it ever reaches Google Maps.'}
+                      For every rating from 1 to 5 stars, customers see both options: post a review on Google or send private feedback to your team. No gating, no incentives, and no pre-selected stars.
                     </p>
                   </div>
                 </div>
@@ -398,98 +371,84 @@ export const InteractiveReviewSandbox: React.FC = () => {
                           </div>
                         </div>
 
-                        {/* DYNAMIC RESULT INSIDE PHONE */}
-                        {isPositive ? (
-                          // 4-5 Stars: Direct Google Route
-                          <div className="p-4 rounded-2xl bg-indigo-50/80 border border-indigo-200 text-left space-y-3 animate-in fade-in zoom-in-95 duration-200">
-                            <div className="flex items-center gap-2">
-                              {/* Google G Icon */}
-                              <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24">
-                                <path
-                                  d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"
-                                  fill="#4285F4"
-                                />
-                                <path
-                                  d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                                  fill="#34A853"
-                                />
-                                <path
-                                  d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-                                  fill="#FBBC05"
-                                />
-                                <path
-                                  d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-                                  fill="#EA4335"
-                                />
-                              </svg>
-                              <div>
-                                <p className="text-xs font-bold text-slate-900 leading-tight">
-                                  Thank you for {rating} Stars!
-                                </p>
-                                <p className="text-[10px] text-slate-500">
-                                  Would you post this on Google Maps?
-                                </p>
-                              </div>
-                            </div>
-
-                            <a
-                              href={googleReviewUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              onClick={() => setSimulatedGoogleRedirect(true)}
-                              className="w-full py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-colors cursor-pointer"
-                            >
-                              <span>Continue to Google Reviews</span>
-                              <ExternalLink className="w-3.5 h-3.5" />
-                            </a>
-
-                            {simulatedGoogleRedirect && (
-                              <p className="text-[10px] text-emerald-700 font-medium text-center animate-in fade-in">
-                                ✓ Opens your Google Review page in a new tab with 5 stars!
+                        {/* SAME TWO CHOICES FOR EVERY RATING (1–5 STARS) */}
+                        <div className="p-4 rounded-2xl bg-white border border-slate-200 text-left space-y-3 animate-in fade-in zoom-in-95 duration-200">
+                          <div className="flex items-center gap-2">
+                            <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24">
+                              <path
+                                d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"
+                                fill="#4285F4"
+                              />
+                              <path
+                                d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                                fill="#34A853"
+                              />
+                              <path
+                                d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                                fill="#FBBC05"
+                              />
+                              <path
+                                d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                                fill="#EA4335"
+                              />
+                            </svg>
+                            <div>
+                              <p className="text-xs font-bold text-slate-900 leading-tight">
+                                You selected {rating} Star{rating > 1 ? 's' : ''}
                               </p>
-                            )}
-                          </div>
-                        ) : (
-                          // 1-3 Stars: Negative Review Shielded / Private Form
-                          <div className="p-4 rounded-2xl bg-amber-50/90 border border-amber-200 text-left space-y-2.5 animate-in fade-in zoom-in-95 duration-200">
-                            <div className="flex items-center gap-2 text-amber-800">
-                              <ShieldCheck className="w-4 h-4 shrink-0 text-amber-600" />
-                              <span className="text-xs font-bold">
-                                Private Feedback Box (Google Hidden)
-                              </span>
+                              <p className="text-[10px] text-slate-500">
+                                Choose how to share your feedback
+                              </p>
                             </div>
+                          </div>
 
-                            <p className="text-[11px] text-slate-600 leading-snug">
-                              We are sorry we missed the mark. How can our management make this right?
+                          <a
+                            href={googleReviewUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={() => setSimulatedGoogleRedirect(true)}
+                            className="w-full py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-colors cursor-pointer"
+                          >
+                            <span>Post a review on Google</span>
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </a>
+
+                          {simulatedGoogleRedirect && (
+                            <p className="text-[10px] text-emerald-700 font-medium text-center animate-in fade-in">
+                              ✓ Opens Google&apos;s review page in a new tab.
                             </p>
+                          )}
 
+                          <div className="pt-2 border-t border-slate-100 space-y-2">
+                            <p className="text-[10px] font-bold text-slate-700">
+                              Or send private feedback
+                            </p>
                             <textarea
                               rows={2}
                               value={feedbackText}
                               onChange={(e) => setFeedbackText(e.target.value)}
-                              placeholder="Describe your issue privately..."
-                              className="w-full text-xs bg-white border border-slate-300 rounded-lg p-2 focus:outline-none focus:ring-1 focus:ring-amber-500"
+                              placeholder="Write your feedback in your own words..."
+                              className="w-full text-xs bg-slate-50 border border-slate-200 rounded-lg p-2 focus:outline-none focus:ring-1 focus:ring-indigo-500"
                             />
-
                             <button
                               type="button"
                               onClick={() => {
                                 setPrivateFeedbackSent(true);
                                 setFeedbackText('');
                               }}
-                              className="w-full py-2 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center gap-1 transition-colors"
+                              className="w-full py-2 px-3 rounded-lg bg-white hover:bg-slate-50 text-slate-900 border border-slate-300 font-bold text-xs flex items-center justify-center gap-1 transition-colors cursor-pointer"
                             >
-                              <MessageSquare className="w-3 h-3" />
-                              <span>Send Private Feedback to Owner</span>
+                              <MessageSquare className="w-3 h-3 text-indigo-600" />
+                              <span>Send private feedback</span>
                             </button>
 
                             {privateFeedbackSent && (
                               <p className="text-[10px] text-emerald-700 font-semibold text-center animate-in fade-in">
-                                ✓ Private alert sent to business owner inbox! 0 bad reviews on Google.
+                                ✓ Private feedback sent directly to the business team.
                               </p>
                             )}
                           </div>
-                        )}
+                        </div>
                       </div>
 
                       {/* Phone Footer */}
@@ -585,24 +544,8 @@ export const InteractiveReviewSandbox: React.FC = () => {
 
         </div>
 
-        {/* Bottom Social Proof Bar */}
-        <div className="mt-16 pt-8 border-t border-slate-800 grid grid-cols-2 md:grid-cols-4 gap-6 text-center text-xs text-slate-400">
-          <div>
-            <strong className="block text-2xl font-black text-white">4.9 / 5</strong>
-            <span>Average Google Rating Boost</span>
-          </div>
-          <div>
-            <strong className="block text-2xl font-black text-indigo-400">83%</strong>
-            <span>Unhappy Feedback Intercepted</span>
-          </div>
-          <div>
-            <strong className="block text-2xl font-black text-white">&lt; 3 Sec</strong>
-            <span>Customer Scan-to-Rate Time</span>
-          </div>
-          <div>
-            <strong className="block text-2xl font-black text-emerald-400">100%</strong>
-            <span>Google API &amp; Policy Compliant</span>
-          </div>
+        <div className="mt-12 pt-6 border-t border-slate-800 text-center text-xs text-slate-400">
+          Built around Google&apos;s review policies • Same ask for every customer • No gating, no incentives, no pre-selected stars
         </div>
 
       </div>

@@ -11,49 +11,36 @@
     </linearGradient>
   </defs>
 
-  <!-- Background -->
   <rect width="1200" height="630" fill="url(#bg)" />
+  <circle cx="600" cy="220" r="300" fill="#4f46e5" opacity="0.16" />
 
-  <!-- Subtle glow -->
-  <circle cx="600" cy="240" r="300" fill="#4f46e5" opacity="0.18" filter="blur(60px)" />
+  <rect x="546" y="88" width="108" height="108" rx="28" fill="url(#primary)" />
+  <path d="M600 118L607 139L627 146L607 153L600 174L593 153L573 146L593 139L600 118Z" fill="#ffffff" />
 
-  <!-- Logo Container -->
-  <rect x="540" y="100" width="120" height="120" rx="32" fill="url(#primary)" />
-  <!-- Sparkle Icon -->
-  <path d="M600 135L608 158L630 165L608 172L600 195L592 172L570 165L592 158L600 135Z" fill="#ffffff" />
-  <path d="M624 135L627 144L636 147L627 150L624 159L621 150L612 147L621 144L624 135Z" fill="#c7d2fe" />
-
-  <!-- Product Name -->
-  <text x="600" y="280" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="52" font-weight="900" fill="#ffffff" letter-spacing="-1">
+  <text x="600" y="266" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="60" font-weight="800" fill="#ffffff" letter-spacing="-1">
     Zellon<tspan fill="#818cf8">AI</tspan>
   </text>
 
-  <!-- Subtitle / Value Proposition -->
-  <text x="600" y="340" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="34" font-weight="700" fill="#f8fafc">
-    Customer Feedback &amp; Google Review Management
+  <text x="600" y="334" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="34" font-weight="700" fill="#f8fafc">
+    Google-Safe QR Feedback &amp; Review System
   </text>
 
-  <text x="600" y="390" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="20" font-weight="500" fill="#94a3b8">
-    Capture private resolution feedback and route happy 5-star customers directly to Google.
+  <text x="600" y="388" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="400" fill="#cbd5e1">
+    Same ask for every customer. Post on Google or send private feedback.
   </text>
 
-  <!-- Feature Pills -->
-  <g transform="translate(320, 440)">
-    <!-- Pill 1 -->
-    <rect x="0" y="0" width="170" height="42" rx="21" fill="#1e293b" stroke="#334155" stroke-width="1.5" />
-    <text x="85" y="26" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="600" fill="#38bdf8">⚡ Smart Routing</text>
+  <g transform="translate(230, 444)">
+    <rect x="0" y="0" width="220" height="48" rx="24" fill="#1e293b" stroke="#334155" stroke-width="1.5" />
+    <text x="110" y="30" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="600" fill="#a5b4fc">No Review Gating</text>
 
-    <!-- Pill 2 -->
-    <rect x="190" y="0" width="180" height="42" rx="21" fill="#1e293b" stroke="#334155" stroke-width="1.5" />
-    <text x="280" y="26" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="600" fill="#34d399">⭐ 5-Star Acceleration</text>
+    <rect x="245" y="0" width="250" height="48" rx="24" fill="#1e293b" stroke="#334155" stroke-width="1.5" />
+    <text x="370" y="30" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="600" fill="#6ee7b7">Both Choices Every Rating</text>
 
-    <!-- Pill 3 -->
-    <rect x="390" y="0" width="170" height="42" rx="21" fill="#1e293b" stroke="#334155" stroke-width="1.5" />
-    <text x="475" y="26" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="600" fill="#a78bfa">🔒 Multi-Tenant Auth</text>
+    <rect x="520" y="0" width="220" height="48" rx="24" fill="#1e293b" stroke="#334155" stroke-width="1.5" />
+    <text x="630" y="30" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="600" fill="#f8fafc">Built for India (INR)</text>
   </g>
 
-  <!-- Domain Badge -->
-  <text x="600" y="550" text-anchor="middle" font-family="monospace" font-size="18" font-weight="700" fill="#64748b">
+  <text x="600" y="558" text-anchor="middle" font-family="Consolas, monospace" font-size="20" font-weight="700" fill="#94a3b8">
     https://zellonai.online
   </text>
 </svg>

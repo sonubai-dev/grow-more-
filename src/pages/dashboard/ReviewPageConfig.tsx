@@ -44,7 +44,6 @@ export const ReviewPageConfig: React.FC = () => {
     currentBusiness?.googleReviewUrl ||
       'https://search.google.com/local/writereview?placeid=ChIJN1t_tDeuEmsRUsoyG83frY4'
   );
-  const [threshold, setThreshold] = useState(currentBusiness?.thresholdRatingForGoogle || 4);
   const [headerColor, setHeaderColor] = useState(currentBusiness?.headerColor || '#0284c7');
   const [copied, setCopied] = useState(false);
   const [previewRating, setPreviewRating] = useState<number>(5);
@@ -66,7 +65,6 @@ export const ReviewPageConfig: React.FC = () => {
           customSubheadline: subheadline,
           googlePlaceId,
           googleReviewUrl,
-          thresholdRatingForGoogle: threshold,
           headerColor,
         });
       } else {
@@ -76,7 +74,6 @@ export const ReviewPageConfig: React.FC = () => {
           customSubheadline: subheadline,
           googlePlaceId,
           googleReviewUrl,
-          thresholdRatingForGoogle: threshold,
           headerColor,
         });
       }
@@ -216,40 +213,15 @@ export const ReviewPageConfig: React.FC = () => {
                       label="Direct Google Review Write URL"
                       value={googleReviewUrl}
                       onChange={(e) => setGoogleReviewUrl(e.target.value)}
-                      helperText="Deep link to the 5-star write box"
+                      helperText="Direct link to your Google Business Profile review form"
                     />
                   </div>
 
-                  <div>
-                    <label className="text-sm font-medium text-slate-700 block mb-1.5">
-                      Smart Routing Threshold
-                    </label>
-                    <div className="grid grid-cols-2 gap-3">
-                      <button
-                        type="button"
-                        onClick={() => setThreshold(4)}
-                        className={`p-3 rounded-xl text-left border text-xs transition-all ${
-                          threshold === 4
-                            ? 'border-indigo-600 bg-indigo-50/80 font-bold text-indigo-900 ring-2 ring-indigo-500/20'
-                            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                        }`}
-                      >
-                        <div className="font-bold">4 & 5 Stars (Recommended)</div>
-                        <p className="text-slate-500 mt-1">Routes 4 or 5 stars to Google, 1–3 to private ticket</p>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setThreshold(5)}
-                        className={`p-3 rounded-xl text-left border text-xs transition-all ${
-                          threshold === 5
-                            ? 'border-indigo-600 bg-indigo-50/80 font-bold text-indigo-900 ring-2 ring-indigo-500/20'
-                            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                        }`}
-                      >
-                        <div className="font-bold">5 Stars Only (Strict)</div>
-                        <p className="text-slate-500 mt-1">Only perfect 5 stars go to Google, 1–4 to private ticket</p>
-                      </button>
-                    </div>
+                  <div className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs text-slate-700 space-y-1">
+                    <div className="font-bold text-emerald-900">Built around Google&apos;s review policies</div>
+                    <p className="leading-relaxed">
+                      Every customer gets the same question and the same two choices: post on Google or send private feedback. Stars are never pre-selected, and rating-based gating is disabled.
+                    </p>
                   </div>
                 </div>
               </div>
@@ -356,28 +328,20 @@ export const ReviewPageConfig: React.FC = () => {
                     </div>
                   </div>
 
-                  {previewRating >= threshold ? (
-                    <div className="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-center space-y-2 animate-in fade-in">
-                      <p className="text-[11px] font-bold text-indigo-900">
-                        ⭐ 4–5 Star Experience
-                      </p>
-                      <p className="text-[10px] text-slate-600">
-                        Customer is prompted directly with 1-click Google review button.
-                      </p>
-                      <div className="py-1.5 px-3 bg-indigo-600 text-white rounded-lg text-[10px] font-bold">
-                        Post to Google Reviews
-                      </div>
+                  <div className="p-3 rounded-xl bg-slate-100 border border-slate-200 text-center space-y-2 animate-in fade-in">
+                    <p className="text-[11px] font-bold text-slate-900">
+                      {previewRating}-Star Selection — Same Two Choices
+                    </p>
+                    <p className="text-[10px] text-slate-600">
+                      Every customer gets the same question and the same two choices: post on Google or send private feedback.
+                    </p>
+                    <div className="py-1.5 px-3 bg-slate-900 text-white rounded-lg text-[10px] font-bold">
+                      Post my review on Google
                     </div>
-                  ) : (
-                    <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-center space-y-2 animate-in fade-in">
-                      <p className="text-[11px] font-bold text-amber-900">
-                        🛡️ Private Feedback Mode
-                      </p>
-                      <p className="text-[10px] text-slate-600">
-                        Routed to confidential management inbox. No public review posted.
-                      </p>
+                    <div className="py-1.5 px-3 bg-white border border-slate-300 text-slate-800 rounded-lg text-[10px] font-bold">
+                      Send private feedback to {name || 'Business'}
                     </div>
-                  )}
+                  </div>
                 </div>
 
                 <div className="text-center text-[10px] text-slate-400 mt-4">

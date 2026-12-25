@@ -28,75 +28,25 @@ import { Navbar } from '../../components/layout/Navbar';
 import { Footer } from '../../components/layout/Footer';
 import { InteractiveReviewSandbox } from '../../components/public/InteractiveReviewSandbox';
 import { buildSignupUrlWithRef, captureReferralFromUrl } from '../../lib/referralTracker';
+import { PUBLIC_ROUTE_SEO, SITE_URL } from '../../lib/seoConfig';
+import { applyPageSeoMetadata, buildFaqPageJsonLd, injectJsonLdScripts } from '../../lib/seoHead';
 
 export const LandingPage: React.FC = () => {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [referralCode, setReferralCode] = useState<string>(() => captureReferralFromUrl());
 
-  useEffect(() => {
-    const captured = captureReferralFromUrl(window.location.search);
-    if (captured) setReferralCode(captured);
-    document.title = 'ZellonAI — AI-Powered Customer Feedback & Google Review Management';
-    const desc = 'Grow your local business with ZellonAI. Automatically route happy 5-star customers to Google Reviews while capturing negative feedback privately.';
-    
-    const metaDesc = document.querySelector('meta[name="description"]');
-    if (metaDesc) metaDesc.setAttribute('content', desc);
-    
-    const canonicalLink = document.querySelector('link[rel="canonical"]');
-    if (canonicalLink) canonicalLink.setAttribute('href', 'https://zellonai.online');
-    
-    // Inject SoftwareApplication / Organization Schema
-    let schemaScript = document.getElementById('seo-zellonai-schema');
-    if (!schemaScript) {
-      schemaScript = document.createElement('script');
-      schemaScript.id = 'seo-zellonai-schema';
-      schemaScript.setAttribute('type', 'application/ld+json');
-      document.head.appendChild(schemaScript);
-    }
-    
-    const schemaData = {
-      "@context": "https://schema.org",
-      "@graph": [
-        {
-          "@type": "SoftwareApplication",
-          "name": "ZellonAI",
-          "applicationCategory": "BusinessApplication",
-          "operatingSystem": "Web",
-          "url": "https://zellonai.online",
-          "description": desc,
-          "offers": {
-            "@type": "Offer",
-            "price": "99.00",
-            "priceCurrency": "INR"
-          }
-        },
-        {
-          "@type": "Organization",
-          "name": "ZellonAI",
-          "url": "https://zellonai.online",
-          "logo": "https://zellonai.online/logo.png"
-        }
-      ]
-    };
-    schemaScript.textContent = JSON.stringify(schemaData);
-    
-    return () => {
-      if (schemaScript) schemaScript.remove();
-    };
-  }, []);
-
   const faqs = [
     {
       q: 'How does ZellonAI help get more Google Reviews?',
-      a: 'ZellonAI gives your business a unique, frictionless review link and printable QR code. When happy customers rate you 4 or 5 stars, ZellonAI automatically prompts and redirects them directly into Google Maps to post their 5-star review in one click.',
+      a: 'ZellonAI gives your business a custom review link and printable QR code. Every customer gets the same question and the same two choices — post a review on Google or send private feedback directly to your team.',
     },
     {
-      q: 'What happens when a customer has a negative experience (1–3 stars)?',
-      a: 'Instead of posting publicly to Google or Yelp, customers giving 1–3 stars are routed to a private, confidential feedback form. You and your management team receive an instant alert so you can resolve the issue privately before it hurts your public rating.',
+      q: 'What happens when a customer selects a lower rating?',
+      a: 'Every rating from 1 to 5 stars sees the exact same two choices. Customers can always choose to post on Google or send private feedback directly to your business inbox so your team can follow up.',
     },
     {
-      q: 'Is ZellonAI compliant with Google review policies?',
-      a: 'Yes. ZellonAI ensures clear, transparent customer communications and encourages genuine feedback across all customer touchpoints while helping businesses systematically resolve customer dissatisfaction.',
+      q: 'How does ZellonAI handle Google review policies?',
+      a: 'ZellonAI is designed around Google’s review policies (not affiliated with Google): no review gating, no incentives, and no pre-selected stars. Every customer gets the same ask and the same two choices.',
     },
     {
       q: 'Do customers need to download an app?',
@@ -104,9 +54,44 @@ export const LandingPage: React.FC = () => {
     },
     {
       q: 'How quickly can we set up ZellonAI?',
-      a: 'Under 2 minutes. Enter your business name, connect your Google Maps Place ID, and your public review link (`ZellonAI.com/r/your-business`) and QR code are instantly active.',
+      a: 'Under 2 minutes. Enter your business name, connect your Google Maps Place ID, and your public review link (`zellonai.online/r/your-business`) and QR code are instantly active.',
     },
   ];
+
+  useEffect(() => {
+    const captured = captureReferralFromUrl(window.location.search);
+    if (captured) setReferralCode(captured);
+
+    const seo = PUBLIC_ROUTE_SEO['/'];
+    const cleanMeta = applyPageSeoMetadata({
+      title: seo.title,
+      description: seo.description,
+      canonicalUrl: seo.canonicalUrl,
+      ogType: 'website',
+    });
+
+    const cleanSchema = injectJsonLdScripts([
+      {
+        id: 'seo-landing-faq-schema',
+        schema: buildFaqPageJsonLd(faqs),
+      },
+      {
+        id: 'seo-landing-breadcrumb-schema',
+        schema: {
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
+          ],
+        },
+      },
+    ]);
+
+    return () => {
+      cleanMeta();
+      cleanSchema();
+    };
+  }, []);
 
   const pricingPlans = [
     {
@@ -118,7 +103,7 @@ export const LandingPage: React.FC = () => {
         '1 Business Location',
         'Custom Review Link (/r/your-name)',
         'Printable QR Code Generator',
-        'Smart Feedback Routing',
+        'Same question, both choices',
         'Private Dashboard Feedback Inbox',
         'Standard Analytics Dashboard',
       ],
@@ -132,8 +117,8 @@ export const LandingPage: React.FC = () => {
       description: 'Our most popular plan for dental offices, restaurants, and clinics.',
       features: [
         'Up to 3 Business Locations',
-        'Automated Google Review Redirect',
-        'Instant 1–3★ Negative Review Email Alerts',
+        'One-tap Google review option',
+        'Instant alerts for private feedback',
         'Custom Branding & Color Customizer',
         'In-depth Conversion Analytics',
         'Team Member Access (5 seats)',
@@ -173,17 +158,17 @@ export const LandingPage: React.FC = () => {
             {/* Top Badge */}
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-100/80 text-indigo-800 text-xs font-bold tracking-wide border border-indigo-200/60 shadow-xs">
               <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-              <span>The #1 Google Review & Feedback Engine for Local Businesses</span>
+              <span>Built around Google&apos;s review policies • No gating</span>
             </div>
 
             {/* Headline */}
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-slate-900 tracking-tight leading-[1.12]">
-              Get More <span className="text-indigo-600">5-Star Google Reviews</span> and Catch Complaints Privately
+              Ask every customer. <span className="text-indigo-600">Let every customer choose.</span>
             </h1>
 
             {/* Subheadline / Product Explanation */}
             <p className="text-lg sm:text-xl text-slate-600 leading-relaxed max-w-2xl mx-auto">
-              ZellonAI gives your business a custom review link. Happy customers are guided to Google Reviews in seconds, while unhappy customers submit private feedback directly to you.
+              One QR code and review link for every customer. Everyone gets the same question and the same two choices: post a review on Google or send private feedback directly to you.
             </p>
 
             {/* CTA Buttons */}
@@ -232,33 +217,33 @@ export const LandingPage: React.FC = () => {
                     <span className="text-xs font-medium text-slate-500 ml-2">https://ZellonAI.com/dashboard</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-100">Live Preview</span>
+                    <span className="text-xs font-semibold text-slate-600 bg-slate-200/80 px-2 py-0.5 rounded border border-slate-300">Illustrative sample — not real customer data</span>
                   </div>
                 </div>
 
                 {/* Dashboard Screenshot Mock Layout */}
                 <div className="p-6 bg-slate-50 grid grid-cols-1 md:grid-cols-4 gap-4">
                   <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-                    <p className="text-xs text-slate-500 font-medium">Total Feedback</p>
-                    <p className="text-2xl font-bold text-slate-900 mt-1">148</p>
-                    <p className="text-xs text-emerald-600 font-semibold mt-1">↑ +24% this month</p>
+                    <p className="text-xs text-slate-500 font-medium">Total Feedback (Sample)</p>
+                    <p className="text-2xl font-bold text-slate-900 mt-1">12</p>
+                    <p className="text-xs text-slate-500 font-medium mt-1">Illustrative count</p>
                   </div>
                   <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-                    <p className="text-xs text-slate-500 font-medium">Average Rating</p>
+                    <p className="text-xs text-slate-500 font-medium">Average Rating (Sample)</p>
                     <p className="text-2xl font-bold text-slate-900 mt-1 flex items-center gap-1">
-                      4.8 <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
+                      4.2 <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
                     </p>
-                    <p className="text-xs text-emerald-600 font-semibold mt-1">Top 5% in category</p>
+                    <p className="text-xs text-slate-500 font-medium mt-1">Illustrative average</p>
                   </div>
                   <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-                    <p className="text-xs text-slate-500 font-medium">5-Star Feedback</p>
-                    <p className="text-2xl font-bold text-slate-900 mt-1">126</p>
-                    <p className="text-xs text-slate-500 font-medium mt-1">85% satisfaction</p>
+                    <p className="text-xs text-slate-500 font-medium">Private Feedback (Sample)</p>
+                    <p className="text-2xl font-bold text-slate-900 mt-1">4</p>
+                    <p className="text-xs text-slate-500 font-medium mt-1">Sent to inbox</p>
                   </div>
                   <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-                    <p className="text-xs text-slate-500 font-medium">Google Review Clicks</p>
-                    <p className="text-2xl font-bold text-indigo-600 mt-1">94</p>
-                    <p className="text-xs text-emerald-600 font-semibold mt-1">74.6% conversion</p>
+                    <p className="text-xs text-slate-500 font-medium">Google Link Clicks (Sample)</p>
+                    <p className="text-2xl font-bold text-indigo-600 mt-1">8</p>
+                    <p className="text-xs text-slate-500 font-medium mt-1">Customer-initiated</p>
                   </div>
                 </div>
               </div>
@@ -276,7 +261,7 @@ export const LandingPage: React.FC = () => {
           <div className="text-center max-w-2xl mx-auto mb-16">
             <h2 className="text-xs font-bold uppercase tracking-wider text-indigo-600 mb-2">Simple 3-Step Flow</h2>
             <p className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-              How ZellonAI Protects and Boosts Your Reputation
+              How ZellonAI Collects Honest Customer Feedback
             </p>
             <p className="text-slate-600 text-base mt-3">
               A frictionless bridge between your counter, tables, or checkout and your public Google Maps listing.
@@ -319,14 +304,13 @@ export const LandingPage: React.FC = () => {
               <div className="w-12 h-12 rounded-2xl bg-indigo-600 text-white font-bold text-lg flex items-center justify-center mb-6">
                 3
               </div>
-              <h3 className="text-xl font-bold text-slate-900 mb-2">Intelligent Smart Routing</h3>
+              <h3 className="text-xl font-bold text-slate-900 mb-2">Same Two Choices for Everyone</h3>
               <p className="text-sm text-slate-600 leading-relaxed mb-4">
-                <strong className="text-slate-900">4–5 Stars:</strong> Prompted directly to post on Google Reviews.<br />
-                <strong className="text-slate-900">1–3 Stars:</strong> Routed to private internal feedback so you can fix it.
+                After selecting any rating from 1 to 5 stars, every customer sees both options: <strong className="text-slate-900">post a review on Google</strong> or <strong className="text-slate-900">send private feedback</strong> to your team.
               </p>
               <div className="mt-auto w-full pt-4 border-t border-slate-100 flex items-center gap-2 text-xs font-medium text-emerald-700">
                 <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                <span>Zero public negative review leaks</span>
+                <span>No gating • No incentives • No pre-selected stars</span>
               </div>
             </Card>
           </div>
@@ -339,7 +323,7 @@ export const LandingPage: React.FC = () => {
           <div className="text-center max-w-2xl mx-auto mb-16">
             <h2 className="text-xs font-bold uppercase tracking-wider text-indigo-600 mb-2">Powerful Features</h2>
             <p className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-              Everything Your Business Needs to Dominate Local Search
+              Everything Your Business Needs to Listen and Respond
             </p>
           </div>
 
@@ -348,9 +332,9 @@ export const LandingPage: React.FC = () => {
               <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-4">
                 <TrendingUp className="w-5 h-5" />
               </div>
-              <h3 className="text-base font-bold text-slate-900 mb-2">1-Click Google Review Boost</h3>
+              <h3 className="text-base font-bold text-slate-900 mb-2">One-Tap Google Review Option</h3>
               <p className="text-sm text-slate-600 leading-relaxed">
-                Connect your Google Maps Place ID. Happy customers land directly in the Google review modal with 5 stars pre-selected.
+                Connect your Google Business Profile review link. Every customer can open Google Reviews in one tap — stars are never pre-selected.
               </p>
             </Card>
 
@@ -358,9 +342,9 @@ export const LandingPage: React.FC = () => {
               <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center mb-4">
                 <ShieldCheck className="w-5 h-5" />
               </div>
-              <h3 className="text-base font-bold text-slate-900 mb-2">Negative Feedback Firewall</h3>
+              <h3 className="text-base font-bold text-slate-900 mb-2">Private Feedback Inbox</h3>
               <p className="text-sm text-slate-600 leading-relaxed">
-                Catch frustrated customers before they post venting rants on Google or Yelp. Resolve issues privately and win back loyalty.
+                Give every customer the option to send private feedback directly to your team so you can follow up and improve service quality.
               </p>
             </Card>
 
@@ -417,7 +401,7 @@ export const LandingPage: React.FC = () => {
                 All Your Customer Sentiments in One Single Clean View
               </h2>
               <p className="text-slate-300 text-base leading-relaxed">
-                ZellonAI provides complete operational visibility. See real-time ratings, respond to private feedback tickets, track staff performance, and watch your Google Maps ranking soar.
+                ZellonAI provides clear operational visibility. See incoming ratings, respond to private feedback notes, and track how customers choose to share their experience.
               </p>
 
               <div className="space-y-3 pt-2">
@@ -427,7 +411,7 @@ export const LandingPage: React.FC = () => {
                   </div>
                   <div>
                     <h4 className="text-sm font-bold text-white">Feedback Categorization</h4>
-                    <p className="text-xs text-slate-400">Filter between 5-star Google redirects and internal resolution tickets.</p>
+                    <p className="text-xs text-slate-400">View customer-initiated Google review clicks alongside private feedback notes.</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
@@ -458,12 +442,12 @@ export const LandingPage: React.FC = () => {
                     AD
                   </div>
                   <div>
-                    <p className="text-sm font-bold text-white">Apex Dental Care</p>
-                    <p className="text-xs text-slate-400">Live Customer Feed</p>
+                    <p className="text-sm font-bold text-white">Example Clinic (Sample)</p>
+                    <p className="text-xs text-slate-400">Illustrative sample — not real customer data</p>
                   </div>
                 </div>
-                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300">
-                  4.8 ★ Avg Rating
+                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-700 text-slate-200">
+                  Sample View
                 </span>
               </div>
 
@@ -471,17 +455,17 @@ export const LandingPage: React.FC = () => {
               <div className="space-y-3">
                 <div className="p-3.5 rounded-xl bg-slate-900/80 border border-slate-700/80">
                   <div className="flex items-center justify-between text-xs mb-1">
-                    <span className="font-semibold text-white">Marcus Holloway</span>
-                    <span className="text-emerald-400 font-bold">5 Stars → Google Clicked</span>
+                    <span className="font-semibold text-white">Sample Customer A</span>
+                    <span className="text-emerald-400 font-bold">Chose: Post on Google</span>
                   </div>
-                  <p className="text-xs text-slate-300">"Dr. Sarah and the hygienist were so patient and gentle. Best dental checkup in years!"</p>
+                  <p className="text-xs text-slate-300">&quot;Friendly staff and clear explanation during the appointment.&quot;</p>
                 </div>
                 <div className="p-3.5 rounded-xl bg-slate-900/80 border border-slate-700/80">
                   <div className="flex items-center justify-between text-xs mb-1">
-                    <span className="font-semibold text-white">David Chen</span>
-                    <span className="text-amber-400 font-bold">2 Stars → Private Ticket</span>
+                    <span className="font-semibold text-white">Sample Customer B</span>
+                    <span className="text-slate-300 font-bold">Chose: Private Feedback</span>
                   </div>
-                  <p className="text-xs text-slate-300">"Front desk receptionist had a 25-minute delay without explanation."</p>
+                  <p className="text-xs text-slate-300">&quot;Waiting time was longer than expected today.&quot;</p>
                 </div>
               </div>
             </div>
@@ -594,13 +578,13 @@ export const LandingPage: React.FC = () => {
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 text-xs font-semibold border border-indigo-400/30">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>Accelerate Your Reputation</span>
+            <span>Honest Feedback, Simple QR</span>
           </div>
           <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
-            Ready to Accelerate Your 5-Star Reviews?
+            Ready to Ask Every Customer Fairly?
           </h2>
           <p className="text-indigo-100/80 text-base max-w-xl mx-auto leading-relaxed">
-            Join forward-thinking dental clinics, restaurants, salons, and home service providers using ZellonAI today.
+            Set up one QR code and review link built around Google&apos;s review policies — same ask and same two choices for every customer.
           </p>
           <div className="pt-3 flex flex-col sm:flex-row items-center justify-center gap-3.5">
             <Link to={signupTarget} className="w-full sm:w-auto">

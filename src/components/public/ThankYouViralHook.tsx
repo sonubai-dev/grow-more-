@@ -29,7 +29,7 @@ export const ThankYouViralHook: React.FC<ThankYouViralHookProps> = ({ className 
               <span>Powered by ZellonAI</span>
             </div>
             <p className="text-xs sm:text-sm font-semibold text-slate-800 leading-snug">
-              Own a shop, café, or business? Get 5-star Google reviews automatically.
+              Own a shop, café, or clinic? Collect honest Google reviews &amp; private feedback with one QR.
             </p>
           </div>
         </div>

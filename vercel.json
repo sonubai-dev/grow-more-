@@ -46,6 +46,10 @@
       "destination": "/api/llms"
     },
     {
+      "source": "/llms-full.txt",
+      "destination": "/api/llms?format=full"
+    },
+    {
       "source": "/api/admin/(.*)",
       "destination": "/api/admin?route=$1"
     },

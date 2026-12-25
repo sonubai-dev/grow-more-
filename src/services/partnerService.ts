@@ -104,10 +104,10 @@ export function buildPartnerWhatsAppShareUrl(referralCode: string, partnerName?:
   const link = buildPartnerReferralLink(referralCode);
   const intro = partnerName
     ? `Hi! ${partnerName} shared ZellonAI with you.`
-    : 'Hi! Get more 5-star Google Reviews for your shop automatically.';
+    : 'Hi! Collect honest customer feedback for your shop with a single QR code.';
   const message =
     `${intro}\n\n` +
-    `Apni shop/café/clinic ke liye Free QR Poster banwayein aur 1–3★ negative feedback privately handle karein.\n` +
+    `Apni shop/café/clinic ke liye Free QR Poster banwayein — har customer ko same do options milte hain: Google par review post karein ya seedha aapko private feedback bhejein.\n` +
     `14-Day Free Trial ke liye yahan signup karein:\n${link}`;
   return `https://wa.me/?text=${encodeURIComponent(message)}`;
 }

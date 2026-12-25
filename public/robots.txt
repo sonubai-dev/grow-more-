@@ -1,14 +1,63 @@
 ﻿User-agent: *
 Allow: /
+Allow: /pricing
 Allow: /blog
 Allow: /blog/
 Allow: /partner
+Allow: /for/
+Allow: /review-policy-checklist
+Allow: /review-gating-vs-asking-everyone
+Allow: /google-guidelines
+Allow: /about
+Allow: /contact
+Allow: /legal
+Allow: /privacy
+Allow: /terms
+Allow: /security
 Allow: /llms.txt
+Allow: /llms-full.txt
 Disallow: /dashboard/
 Disallow: /admin/
 Disallow: /settings/
 Disallow: /login
 Disallow: /signup
 Disallow: /forgot-password
+
+# Explicit allowances for search and AI answer engines (GEO)
+User-agent: Googlebot
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Applebot
+Allow: /
+
+User-agent: Applebot-Extended
+Allow: /
+
+User-agent: CCBot
+Allow: /
+
+# Note: /r/* customer review portals are intentionally not disallowed so
+# crawlers can read their <meta name="robots" content="noindex, follow"> directive.
 
 Sitemap: https://zellonai.online/sitemap.xml

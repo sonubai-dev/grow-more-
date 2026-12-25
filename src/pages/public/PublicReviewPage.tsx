@@ -29,7 +29,6 @@ import {
   Clock,
 } from 'lucide-react';
 import { calculateTrialStatus } from '../../lib/trialHelper';
-import { ReviewTemplateGenerator } from '../../components/public/ReviewTemplateGenerator';
 import { ThankYouViralHook } from '../../components/public/ThankYouViralHook';
 import { resolveSafeExternalUrl } from '../../lib/urlSafety';
 
@@ -46,16 +45,17 @@ export const PublicReviewPage: React.FC = () => {
   // Rating State: 0 (unselected), 1-5
   const [rating, setRating] = useState<FeedbackRating | 0>(0);
 
-  // 1-4 Star Feedback Form Fields
+  // Private Feedback Form Fields (available for every rating 1-5)
+  const [showPrivateForm, setShowPrivateForm] = useState(false);
   const [comment, setComment] = useState('');
   const [customerName, setCustomerName] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [submitted1to4, setSubmitted1to4] = useState(false);
+  const [submittedPrivate, setSubmittedPrivate] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  // 5-Star State & Google Redirect
+  // Google Review Link State
   const [redirectingGoogle, setRedirectingGoogle] = useState(false);
   const [googleRedirectSuccess, setGoogleRedirectSuccess] = useState(false);
 
@@ -118,8 +118,8 @@ export const PublicReviewPage: React.FC = () => {
 
   // Dynamic business-specific SEO metadata without exposing private credentials
   useEffect(() => {
-    const defaultTitle = 'ZellonAI — Customer Feedback & Google Review Management';
-    const defaultDesc = 'ZellonAI empowers local businesses to collect private customer feedback, prevent negative public reviews, and seamlessly route happy 5-star customers directly to Google Reviews.';
+    const defaultTitle = 'ZellonAI — Customer Feedback & Google Review Page';
+    const defaultDesc = 'Share your honest experience: every customer gets the same two choices — post a review on Google or send private feedback directly to the business.';
     const canonicalLink = document.querySelector('link[rel="canonical"]');
 
     if (business) {
@@ -168,16 +168,17 @@ export const PublicReviewPage: React.FC = () => {
       
       schemaScript.textContent = JSON.stringify(schemaData);
       
-      // AEO/GEO Quality Rule: If business lacks meaningful public information (no address, no website), noindex to avoid thin content penalties
-      if (!business.address && !business.website) {
-        let noindexMeta = document.getElementById('seo-noindex');
-        if (!noindexMeta) {
-          noindexMeta = document.createElement('meta');
-          noindexMeta.id = 'seo-noindex';
-          noindexMeta.setAttribute('name', 'robots');
-          noindexMeta.setAttribute('content', 'noindex, follow');
-          document.head.appendChild(noindexMeta);
-        }
+      // Always mark individual /r/* customer review portals noindex, follow
+      // so thin, dynamic, or trial-expired portals are never indexed.
+      let noindexMeta = document.getElementById('seo-noindex');
+      if (!noindexMeta) {
+        noindexMeta = document.createElement('meta');
+        noindexMeta.id = 'seo-noindex';
+        noindexMeta.setAttribute('name', 'robots');
+        noindexMeta.setAttribute('content', 'noindex, follow');
+        document.head.appendChild(noindexMeta);
+      } else {
+        noindexMeta.setAttribute('content', 'noindex, follow');
       }
     } else if (notFound || invalidLink) {
       document.title = notFound ? 'Business Not Found — ZellonAI' : 'Invalid Review Link — ZellonAI';
@@ -207,8 +208,6 @@ export const PublicReviewPage: React.FC = () => {
 
   const businessDisplayName = business?.businessName || business?.name || 'Verified Business';
   const headerAccentColor = business?.headerColor || '#4f46e5';
-  const threshold = business?.thresholdRatingForGoogle ?? 4;
-  const isGoogleEligible = rating >= threshold;
   const targetGoogleUrl = resolveSafeExternalUrl(
     business?.googleReviewUrl,
     business?.googlePlaceId
@@ -222,10 +221,10 @@ export const PublicReviewPage: React.FC = () => {
     .slice(0, 2)
     .join('') || 'BZ';
 
-  // Handle Private Feedback Submission for ratings below threshold
-  const handle1to4Submit = async (e: React.FormEvent) => {
+  // Handle Private Feedback Submission for any rating 1-5
+  const handlePrivateFeedbackSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (submitting || submitted1to4 || !business || rating === 0 || rating >= threshold) return;
+    if (submitting || submittedPrivate || !business || rating === 0) return;
 
     setSubmitting(true);
     setFormError(null);
@@ -242,7 +241,7 @@ export const PublicReviewPage: React.FC = () => {
         googleRedirected: false,
       });
 
-      setSubmitted1to4(true);
+      setSubmittedPrivate(true);
       try {
         sessionStorage.setItem(`zellonai_submitted_${business.id}`, 'true');
       } catch {}
@@ -258,10 +257,11 @@ export const PublicReviewPage: React.FC = () => {
     }
   };
 
-  // Handle Google Review button click (for rating >= threshold)
+  // Handle Google Review button click (available for every rating 1-5)
   const handleGoogleReviewClick = async () => {
-    if (redirectingGoogle || googleRedirectSuccess || !business) return;
+    if (redirectingGoogle || googleRedirectSuccess || !business || rating === 0) return;
 
+    const selectedRating = rating as FeedbackRating;
     setRedirectingGoogle(true);
     const googleUrl = targetGoogleUrl;
 
@@ -280,8 +280,8 @@ export const PublicReviewPage: React.FC = () => {
       const fbRecord = await submitFeedback({
         businessId: business.id,
         ownerId: business.ownerId,
-        rating: (rating || 5) as FeedbackRating,
-        comment: 'Customer initiated Google review',
+        rating: selectedRating,
+        comment: 'Customer chose to post a review on Google',
         customerName: '',
         customerEmail: '',
         customerPhone: '',
@@ -431,7 +431,7 @@ export const PublicReviewPage: React.FC = () => {
                 Review Portal Paused
               </h1>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                The 14-day free trial for <strong>{business.name || business.businessName}</strong> has completed. To keep collecting Google reviews and shielding negative feedback, please activate your ₹99/mo Starter Plan.
+                The 14-day free trial for <strong>{business.name || business.businessName}</strong> has completed. To keep collecting Google reviews and private customer feedback, please activate your ₹99/mo Starter Plan.
               </p>
             </div>
 
@@ -555,9 +555,9 @@ export const PublicReviewPage: React.FC = () => {
 
           <div className="mt-6">
             {/* ============================================================== */}
-            {/* SUBMITTED STATE: 1-4 Stars */}
+            {/* SUBMITTED STATE: Private Feedback */}
             {/* ============================================================== */}
-            {submitted1to4 ? (
+            {submittedPrivate ? (
               <div className="text-center py-6 space-y-4 animate-in fade-in duration-200">
                 <div className="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center mx-auto shadow-2xs">
                   <CheckCircle2 className="w-7 h-7" />
@@ -572,7 +572,8 @@ export const PublicReviewPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => {
-                      setSubmitted1to4(false);
+                      setSubmittedPrivate(false);
+                      setShowPrivateForm(false);
                       setRating(0);
                       setComment('');
                       setCustomerName('');
@@ -585,236 +586,55 @@ export const PublicReviewPage: React.FC = () => {
                   </button>
                 </div>
               </div>
-            ) : isGoogleEligible && rating === 5 ? (
+            ) : rating >= 1 && showPrivateForm ? (
               /* ============================================================== */
-              /* STEP 2: 5-STAR TEMPLATE GENERATOR */
-              /* ============================================================== */
-              <div className="space-y-4 animate-in fade-in duration-200 pt-1 flex flex-col items-center">
-                <div className="flex flex-col items-center gap-1.5 mb-2">
-                  <StarRating
-                    id="star-display-eligible-5"
-                    rating={rating}
-                    onChange={(r) => setRating(r)}
-                    interactive={true}
-                    size="lg"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setRating(0)}
-                    className="text-xs text-slate-400 hover:text-slate-600 font-medium cursor-pointer"
-                  >
-                    Change rating
-                  </button>
-                </div>
-                
-                <ReviewTemplateGenerator 
-                  businessData={{
-                    businessName: businessDisplayName,
-                    category: business.category,
-                    location: business.address
-                  }}
-                  onContinueToGoogle={handleGoogleReviewClick}
-                  isRedirecting={redirectingGoogle}
-                />
-
-                <div className="w-full mt-4 space-y-3">
-                  <div className="relative flex items-center py-2">
-                    <div className="flex-grow border-t border-slate-200"></div>
-                    <span className="flex-shrink-0 mx-4 text-slate-400 text-xs font-medium uppercase tracking-wider">or skip templates</span>
-                    <div className="flex-grow border-t border-slate-200"></div>
-                  </div>
-                  
-                  <button
-                    type="button"
-                    id="leave-google-review-btn"
-                    onClick={handleGoogleReviewClick}
-                    disabled={redirectingGoogle}
-                    className="w-full flex items-center justify-center gap-3 px-5 py-3.5 bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-semibold text-sm sm:text-base rounded-2xl shadow-sm transition-all cursor-pointer disabled:opacity-75"
-                  >
-                    {redirectingGoogle ? (
-                      <>
-                        <Loader2 className="w-5 h-5 animate-spin" />
-                        <span>Connecting to Google...</span>
-                      </>
-                    ) : (
-                      <>
-                        <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
-                          <path
-                            fill="#4285F4"
-                            d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                          />
-                          <path
-                            fill="#34A853"
-                            d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                          />
-                          <path
-                            fill="#FBBC05"
-                            d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
-                          />
-                          <path
-                            fill="#EA4335"
-                            d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
-                          />
-                        </svg>
-                        <span>Write a Review on Google</span>
-                        <ExternalLink className="w-4 h-4 text-slate-400" />
-                      </>
-                    )}
-                  </button>
-                </div>
-
-                {googleRedirectSuccess && (
-                  <div className="w-full mt-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs text-slate-600 space-y-1">
-                    <p className="font-semibold text-slate-800">Review page opened in a new tab!</p>
-                    <p className="text-[11px] text-slate-500">
-                      If the window did not open,{' '}
-                      <a
-                        href={targetGoogleUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-indigo-600 underline font-semibold"
-                      >
-                        click here to open Google Reviews
-                      </a>.
-                    </p>
-                  </div>
-                )}
-              </div>
-            ) : isGoogleEligible && rating >= 1 ? (
-              /* ============================================================== */
-              /* STEP 2: GOOGLE REVIEW FLOW (Rating >= threshold) */
-              /* ============================================================== */
-              <div className="space-y-6 animate-in fade-in duration-200 pt-1 text-center">
-                {/* Rating display & Change button */}
-                <div className="flex flex-col items-center gap-1.5">
-                  <StarRating
-                    id="star-display-eligible"
-                    rating={rating}
-                    onChange={(r) => setRating(r)}
-                    interactive={true}
-                    size="lg"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setRating(0)}
-                    className="text-xs text-slate-400 hover:text-slate-600 font-medium cursor-pointer"
-                  >
-                    Change rating
-                  </button>
-                </div>
-
-                {/* Customer Appreciation Banner */}
-                <div className="p-4 sm:p-5 rounded-2xl bg-emerald-50/80 border border-emerald-200/70 text-center space-y-2">
-                  <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 bg-white px-3 py-1 rounded-full shadow-2xs border border-emerald-100 mx-auto">
-                    <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>{rating === 5 ? '5-Star Experience' : 'Great Experience'}</span>
-                  </div>
-                  <h3 className="text-base sm:text-lg font-bold text-emerald-950">
-                    Thank you! We're glad you had a wonderful visit.
-                  </h3>
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-sm mx-auto">
-                    Would you take 10 seconds to share your experience on Google? It helps others find us!
-                  </p>
-                </div>
-
-                {/* Leave a Google Review Button */}
-                <div className="space-y-3">
-                  <button
-                    type="button"
-                    id="leave-google-review-btn"
-                    onClick={handleGoogleReviewClick}
-                    disabled={redirectingGoogle}
-                    className="w-full flex items-center justify-center gap-3 px-5 py-3.5 bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-semibold text-sm sm:text-base rounded-2xl shadow-sm transition-all cursor-pointer disabled:opacity-75"
-                  >
-                    {redirectingGoogle ? (
-                      <>
-                        <Loader2 className="w-5 h-5 animate-spin" />
-                        <span>Connecting to Google...</span>
-                      </>
-                    ) : (
-                      <>
-                        <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
-                          <path
-                            fill="#4285F4"
-                            d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                          />
-                          <path
-                            fill="#34A853"
-                            d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                          />
-                          <path
-                            fill="#FBBC05"
-                            d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
-                          />
-                          <path
-                            fill="#EA4335"
-                            d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
-                          />
-                        </svg>
-                        <span>Write a Review on Google</span>
-                        <ExternalLink className="w-4 h-4 text-slate-400" />
-                      </>
-                    )}
-                  </button>
-
-                  <p className="text-[11px] text-slate-400 text-center leading-tight">
-                    You will be redirected directly to Google's official review page for {businessDisplayName}.
-                  </p>
-                </div>
-
-                {googleRedirectSuccess && (
-                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs text-slate-600 space-y-1">
-                    <p className="font-semibold text-slate-800">Review page opened in a new tab!</p>
-                    <p className="text-[11px] text-slate-500">
-                      If the window did not open,{' '}
-                      <a
-                        href={targetGoogleUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-indigo-600 underline font-semibold"
-                      >
-                        click here to open Google Reviews
-                      </a>.
-                    </p>
-                  </div>
-                )}
-              </div>
-            ) : rating >= 1 && rating < threshold ? (
-              /* ============================================================== */
-              /* STEP 2: PRIVATE RESOLUTION FEEDBACK FORM */
+              /* STEP 3: PRIVATE FEEDBACK FORM (Available for ALL ratings 1-5) */
               /* ============================================================== */
               <div className="space-y-5 animate-in fade-in duration-200 pt-1">
-                {/* Rating display & Change button */}
+                {/* Rating display & navigation */}
                 <div className="flex flex-col items-center gap-1.5 pb-1">
                   <StarRating
-                    id="star-picker-1-4"
+                    id="star-picker-private"
                     rating={rating}
                     onChange={(r) => setRating(r)}
                     interactive={true}
                     size="lg"
                   />
-                  <button
-                    type="button"
-                    onClick={() => setRating(0)}
-                    className="text-xs text-slate-400 hover:text-slate-600 font-medium cursor-pointer"
-                  >
-                    Change rating
-                  </button>
+                  <div className="flex items-center gap-3 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setShowPrivateForm(false)}
+                      className="text-indigo-600 hover:text-indigo-700 font-semibold cursor-pointer"
+                    >
+                      Back to choices
+                    </button>
+                    <span className="text-slate-300">•</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowPrivateForm(false);
+                        setRating(0);
+                      }}
+                      className="text-slate-400 hover:text-slate-600 font-medium cursor-pointer"
+                    >
+                      Change rating
+                    </button>
+                  </div>
                 </div>
 
-                {/* Empathetic Prompt */}
-                <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/60 text-slate-800 space-y-1">
-                  <div className="flex items-center gap-2 text-xs font-bold text-amber-900">
-                    <Heart className="w-4 h-4 text-amber-600 shrink-0" />
-                    <span>We value your feedback</span>
+                {/* Prompt */}
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 text-slate-800 space-y-1">
+                  <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
+                    <MessageSquare className="w-4 h-4 text-indigo-600 shrink-0" />
+                    <span>Send private feedback to {businessDisplayName}</span>
                   </div>
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    Please tell us what went wrong so we can address your concerns directly and improve your next visit.
+                    Share your experience in your own words. This goes directly to the business team.
                   </p>
                 </div>
 
                 {/* Feedback Form */}
-                <form onSubmit={handle1to4Submit} className="space-y-4">
+                <form onSubmit={handlePrivateFeedbackSubmit} className="space-y-4">
                   {/* Comment field */}
                   <div>
                     <label htmlFor="feedback-comment" className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
@@ -827,7 +647,7 @@ export const PublicReviewPage: React.FC = () => {
                       disabled={submitting}
                       value={comment}
                       onChange={(e) => setComment(e.target.value)}
-                      placeholder="Please share what happened and how we can make things right..."
+                      placeholder="Write your honest feedback in your own words..."
                       className="w-full rounded-xl border border-slate-200 bg-white p-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none transition-all disabled:bg-slate-50 disabled:text-slate-400"
                     />
                   </div>
@@ -882,13 +702,123 @@ export const PublicReviewPage: React.FC = () => {
                     disabled={submitting || !comment.trim()}
                     leftIcon={submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                   >
-                    {submitting ? 'Submitting Feedback...' : 'Send Private Feedback to Management'}
+                    {submitting ? 'Submitting Feedback...' : `Send Private Feedback to ${businessDisplayName}`}
                   </Button>
 
                   <p className="text-[11px] text-slate-400 text-center leading-tight">
-                    🔒 100% Confidential: Delivered directly to {businessDisplayName}'s management.
+                    🔒 Delivered directly to {businessDisplayName}'s management.
                   </p>
                 </form>
+              </div>
+            ) : rating >= 1 ? (
+              /* ============================================================== */
+              /* STEP 2: SAME TWO CHOICES FOR EVERY RATING (1–5 STARS) */
+              /* ============================================================== */
+              <div className="space-y-5 animate-in fade-in duration-200 pt-1 text-center">
+                {/* Rating display & Change button */}
+                <div className="flex flex-col items-center gap-1.5">
+                  <StarRating
+                    id="star-display-selected"
+                    rating={rating}
+                    onChange={(r) => setRating(r)}
+                    interactive={true}
+                    size="lg"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRating(0);
+                      setShowPrivateForm(false);
+                    }}
+                    className="text-xs text-slate-400 hover:text-slate-600 font-medium cursor-pointer"
+                  >
+                    Change rating
+                  </button>
+                </div>
+
+                {/* Neutral Invitation Banner */}
+                <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200/80 text-center space-y-1.5">
+                  <h3 className="text-base sm:text-lg font-bold text-slate-900">
+                    Thank you for sharing your {rating}-star rating!
+                  </h3>
+                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-sm mx-auto">
+                    Choose how you&apos;d like to share your experience in your own words. Both options are always open to every customer.
+                  </p>
+                </div>
+
+                {/* Two Equal Choices */}
+                <div className="space-y-3">
+                  {/* Choice A: Post my review on Google */}
+                  <button
+                    type="button"
+                    id="leave-google-review-btn"
+                    onClick={handleGoogleReviewClick}
+                    disabled={redirectingGoogle}
+                    className="w-full flex items-center justify-center gap-3 px-5 py-3.5 bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-semibold text-sm sm:text-base rounded-2xl shadow-sm transition-all cursor-pointer disabled:opacity-75"
+                  >
+                    {redirectingGoogle ? (
+                      <>
+                        <Loader2 className="w-5 h-5 animate-spin" />
+                        <span>Connecting to Google...</span>
+                      </>
+                    ) : (
+                      <>
+                        <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
+                          <path
+                            fill="#4285F4"
+                            d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                          />
+                          <path
+                            fill="#34A853"
+                            d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                          />
+                          <path
+                            fill="#FBBC05"
+                            d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
+                          />
+                          <path
+                            fill="#EA4335"
+                            d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
+                          />
+                        </svg>
+                        <span>Post my review on Google</span>
+                        <ExternalLink className="w-4 h-4 text-slate-400" />
+                      </>
+                    )}
+                  </button>
+
+                  {/* Choice B: Send private feedback to <Business> */}
+                  <button
+                    type="button"
+                    id="open-private-feedback-btn"
+                    onClick={() => setShowPrivateForm(true)}
+                    className="w-full flex items-center justify-center gap-2.5 px-5 py-3.5 bg-white hover:bg-slate-50 active:scale-[0.99] text-slate-900 font-semibold text-sm sm:text-base rounded-2xl border-2 border-slate-200 hover:border-indigo-300 transition-all cursor-pointer"
+                  >
+                    <MessageSquare className="w-4 h-4 text-indigo-600 shrink-0" />
+                    <span>Send private feedback to {businessDisplayName}</span>
+                  </button>
+
+                  <p className="text-[11px] text-slate-400 text-center leading-tight pt-1">
+                    No gating • No incentives • Write your honest experience in your own words.
+                  </p>
+                </div>
+
+                {googleRedirectSuccess && (
+                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs text-slate-600 space-y-1">
+                    <p className="font-semibold text-slate-800">Review page opened in a new tab!</p>
+                    <p className="text-[11px] text-slate-500">
+                      If the window did not open,{' '}
+                      <a
+                        href={targetGoogleUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-indigo-600 underline font-semibold"
+                      >
+                        click here to open Google Reviews
+                      </a>.
+                    </p>
+                  </div>
+                )}
               </div>
             ) : (
               /* ============================================================== */
@@ -900,7 +830,7 @@ export const PublicReviewPage: React.FC = () => {
                     {business.customHeadline || `How was your experience with ${businessDisplayName}?`}
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-500 max-w-xs mx-auto leading-relaxed">
-                    {business.customSubheadline || 'Please tap a star rating below to share your feedback:'}
+                    {business.customSubheadline || 'Please tap a star rating below to share your honest feedback:'}
                   </p>
                 </div>
 
@@ -920,7 +850,7 @@ export const PublicReviewPage: React.FC = () => {
         </Card>
 
         {/* PLG Viral Hook shown after customer completes review submission or Google redirect */}
-        {(submitted1to4 || googleRedirectSuccess) && <ThankYouViralHook />}
+        {(submittedPrivate || googleRedirectSuccess) && <ThankYouViralHook />}
       </div>
 
       {/* AEO / GEO Semantic Business Information (Visible to Users & Search Engines) */}
@@ -961,8 +891,7 @@ export const PublicReviewPage: React.FC = () => {
             <div>
               <h3 className="font-semibold text-slate-800">How can customers share feedback?</h3>
               <p className="mt-1 leading-relaxed">
-                Customers can share their experience, provide ratings, and write reviews for <strong>{businessDisplayName}</strong> directly through this official verified feedback portal. 
-                {isGoogleEligible ? ' Positive experiences may be redirected to Google Reviews to help others discover this business.' : ''}
+                Customers can share their experience, provide ratings, and write reviews for <strong>{businessDisplayName}</strong> directly through this official feedback portal. Every customer gets the same question and the same two choices: post a review on Google or send private feedback to {businessDisplayName}.
               </p>
             </div>
           </div>

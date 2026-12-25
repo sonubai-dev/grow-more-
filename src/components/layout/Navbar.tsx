@@ -35,7 +35,7 @@ export const Navbar: React.FC = () => {
             </a>
             <a href="/#how-it-works" className="hover:text-indigo-600 transition-colors">How It Works</a>
             <a href="/#features" className="hover:text-indigo-600 transition-colors">Features</a>
-            <a href="/#pricing" className="hover:text-indigo-600 transition-colors">Pricing</a>
+            <Link to="/pricing" className="hover:text-indigo-600 transition-colors">Pricing</Link>
             <Link to="/blog" className="hover:text-indigo-600 transition-colors font-semibold">
               Blog
             </Link>
@@ -117,19 +117,26 @@ export const Navbar: React.FC = () => {
             >
               Features
             </a>
-            <a
-              href="/#pricing"
+            <Link
+              to="/pricing"
               onClick={() => setMobileMenuOpen(false)}
               className="px-3 py-2 rounded-lg hover:bg-slate-50 transition-colors"
             >
               Pricing
-            </a>
+            </Link>
             <Link
               to="/blog"
               onClick={() => setMobileMenuOpen(false)}
               className="px-3 py-2 rounded-lg hover:bg-slate-50 font-semibold transition-colors"
             >
               Blog &amp; Guides
+            </Link>
+            <Link
+              to="/review-policy-checklist"
+              onClick={() => setMobileMenuOpen(false)}
+              className="px-3 py-2 rounded-lg hover:bg-slate-50 transition-colors"
+            >
+              Review Policy Checklist
             </Link>
             <Link
               to="/partner"

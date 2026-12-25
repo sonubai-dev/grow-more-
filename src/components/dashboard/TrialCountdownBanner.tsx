@@ -60,7 +60,7 @@ export const TrialCountdownBanner: React.FC<TrialCountdownBannerProps> = ({ busi
                 </span>
               </div>
               <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
-                Your 14-day evaluation period for <strong>{business?.name || 'your business'}</strong> is complete. Activate your <strong>₹99/month Starter Plan</strong> now to keep your public Google review redirect link and 1-3 star shielding active.
+                Your 14-day evaluation period for <strong>{business?.name || 'your business'}</strong> is complete. Activate your <strong>₹99/month Starter Plan</strong> now to keep your public review link and private feedback inbox active.
               </p>
             </div>
           </div>
@@ -109,7 +109,7 @@ export const TrialCountdownBanner: React.FC<TrialCountdownBannerProps> = ({ busi
               </span>
             </div>
             <p className="text-xs text-slate-300 leading-relaxed">
-              Full Google 5-star review acceleration and 1-3 star negative feedback shielding are 100% active.
+              Your QR feedback link and private feedback inbox are active. Every customer gets the same two choices: post on Google or send private feedback.
             </p>
           </div>
         </div>

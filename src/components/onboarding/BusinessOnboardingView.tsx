@@ -383,7 +383,7 @@ export const BusinessOnboardingView: React.FC = () => {
                   onChange={(e) => setEmail(e.target.value)}
                   required
                   leftIcon={<Mail className="w-4 h-4" />}
-                  helperText="Used to send private alerts for 1–3 star feedback"
+                  helperText="Used to send private feedback alerts (Growth plan)"
                 />
 
                 <Input

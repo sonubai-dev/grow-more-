@@ -71,21 +71,21 @@ const PITCH_SCRIPTS: Record<
   whatsapp: {
     label: 'WhatsApp Message',
     title: 'WhatsApp Message (Hinglish / English) — Send to Known Shop Owners',
-    body: `Namaste sir! Main aapki shop ka Google Maps rating tezi se badhane ke liye ek smart AI Review QR system share kar raha hoon (ZellonAI).\n\nCounter par UPI standee ke paas lagane se:\n1️⃣ Happy customers (4-5★) seedha Google Maps par 15 sec me review daal dete hain.\n2️⃣ Agar koi customer unhappy (1-3★) ho to uska feedback privately aapke dashboard pe aata hai, public Google rating kharab nahi hoti.\n\n14-Day Free Trial hai (uske baad sirf ₹99/mo). Mere link se apni dukan ka QR banwa lijiye — 1 minute lagta hai:\nhttps://zellonai.online/?ref=YOUR_CODE`,
+    body: `Namaste sir! Main aapki shop ke liye ek simple QR feedback system share kar raha hoon (ZellonAI).\n\nCounter par UPI standee ke paas lagane se:\n1️⃣ Har customer ko ek hi sawaal aur same do options milte hain: apni marzi se Google par review post karein ya seedha aapko private feedback bhejein.\n2️⃣ No gating, no incentives — Google ki review policies ko dhyan me rakhkar banaya gaya hai.\n\n14-Day Free Trial hai (uske baad sirf ₹99/mo). Mere link se apni dukan ka QR banwa lijiye — 1 minute lagta hai:\nhttps://zellonai.online/?ref=YOUR_CODE`,
   },
   inshop: {
     label: 'In-Shop 30-Sec Pitch',
     title: 'In-Shop 30-Second Pitch — For Printing, Graphic Design & Visiting Card Studios',
-    body: `"Sir, aapne menu cards / visiting cards / counter standee print karwaye hain — main iske saath aapko ek Smart Google Review QR code bhi de sakta hoon. Aapke billing counter par lagne se har happy customer 2 tap me 5-star review dega, aur 1-3 star complaint public jaane se pehle aapke paas aa jayegi. Pehle 14 din bilkul free hai, main abhi 1 minute me setup kar deta hoon."`,
+    body: `"Sir, aapne menu cards / visiting cards / counter standee print karwaye hain — main iske saath aapko ek Review QR code bhi de sakta hoon. Aapke billing counter par lagne se har customer ko same do options milte hain: Google par review post karein ya aapko private feedback bhejein. Pehle 14 din bilkul free hai, main abhi 1 minute me setup kar deta hoon."`,
   },
   reasons: {
     label: 'Why Shops Say Yes',
-    title: 'Why Local Businesses Say Yes Instantly',
-    body: `Top 3 reasons Indian shops, cafes, salons, and clinics activate ZellonAI:\n\n• 1-Minute Zero-Tech Setup: Enter shop name + Google Review link, download 300 DPI print-ready A5/A4 QR standee right away.\n• AI Writes Natural Google Reviews: Busy customers get helpful review starters so 5-star reviews don't stall at blank text boxes.\n• Higher Google Maps Rank: Steady weekly 5-star reviews + private 1-3 star recovery puts their shop into the Google Maps Top 3 Pack.`,
+    title: 'Why Local Businesses Say Yes',
+    body: `Top 3 reasons Indian shops, cafes, salons, and clinics use ZellonAI:\n\n• 1-Minute Setup: Enter shop name + Google Review link, download print-ready A5/A4 QR standee right away.\n• Same Ask, Both Choices: Every customer can post on Google or send private feedback in their own words.\n• Private Feedback Inbox: Owner sees private notes in one place and can follow up quickly.`,
     bullets: [
-      '1-Minute Setup: Instantly downloads 300 DPI A5/A4 printable counter standees.',
-      'AI Review Helper: Suggests natural-sounding drafts so customers actually finish posting on Google.',
-      'Higher Google Maps Rank: Steady 5-star velocity + private 1–3★ interception protects reputation.',
+      '1-Minute Setup: Download print-ready A5/A4 counter standees with your shop name and QR code.',
+      'Same Ask, Both Choices: Every customer can post on Google or send private feedback — no gating or pre-selected stars.',
+      'Private Feedback Inbox: Receive and respond to private customer feedback in one place.',
     ],
   },
 };
@@ -649,7 +649,7 @@ export const PartnerLandingExperience: React.FC<PartnerLandingExperienceProps> =
                 },
                 {
                   title: 'Freelancers & Marketing Agencies',
-                  desc: 'Help local clients boost their Google Maps rating and earn recurring monthly payouts without managing any tech or hosting.',
+                  desc: 'Help local clients collect honest customer feedback with one QR code and earn recurring monthly payouts without managing any tech or hosting.',
                   icon: <Briefcase className="w-6 h-6" />,
                   accent: 'bg-emerald-50 text-emerald-600',
                 },
