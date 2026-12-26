@@ -55,8 +55,8 @@ export const LegalHubPage: React.FC = () => {
       icon: ShieldCheck,
       badge: 'Infrastructure & Privacy',
       summary:
-        'Technical architectural documentation on our TLS 1.3 / AES-256 encryption, multi-tenant isolation, SOC 2 hosting facilities, and DPA agreements.',
-      highlights: ['Google Cloud SOC 2 / ISO 27001 centers', 'AES-256 at-rest encryption', 'Pre-signed DPA for EU merchants', '72-hour breach notification SLA'],
+        'Security overview covering encryption in transit, access controls, data handling and DPA contact details.',
+      highlights: ['Encryption in transit', 'Data handling & retention', 'Sub-processors in Privacy Policy', 'Security contact: help.solita@gmail.com'],
       linkText: 'Inspect Security & GDPR',
     },
   ];

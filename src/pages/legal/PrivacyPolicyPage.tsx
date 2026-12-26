@@ -97,7 +97,7 @@ export const PrivacyPolicyPage: React.FC = () => {
           <ul className="list-disc list-inside space-y-1.5 text-sm pl-2">
             <li><strong>Account Identity:</strong> Full name, professional email address, account password hash, and profile picture.</li>
             <li><strong>Business Profile Data:</strong> Business name, industry category, physical location address, telephone number, website URL, and Google Maps Place ID.</li>
-            <li><strong>Commercial & Billing Records:</strong> Subscription tier, transaction histories, and payment processor identifiers (note: raw credit card details are handled directly by PCI-DSS Level 1 certified gateways).</li>
+            <li><strong>Commercial & Billing Records:</strong> Subscription tier, transaction histories, and payment processor identifiers (note: raw card details are handled directly by our payment gateway and are not stored on our servers).</li>
             <li><strong>Custom Configuration:</strong> Logo graphics, brand colors, custom SMS/Email message templates, review-page display settings, and team member permissions.</li>
           </ul>
 
@@ -183,7 +183,7 @@ export const PrivacyPolicyPage: React.FC = () => {
                   <td className="p-3 font-semibold text-slate-900">Encrypted Cloud Infrastructure</td>
                   <td className="p-3">Database, Auth & Cloud Storage</td>
                   <td className="p-3">Encrypted account & feedback data</td>
-                  <td className="p-3">SOC 2 Type II, ISO 27001, EU SCCs</td>
+                  <td className="p-3">Encrypted in transit; provider data-processing terms</td>
                 </tr>
                 <tr>
                   <td className="p-3 font-semibold text-slate-900">Google Maps Platform</td>
@@ -195,7 +195,7 @@ export const PrivacyPolicyPage: React.FC = () => {
                   <td className="p-3 font-semibold text-slate-900">Netlify / Cloud CDN</td>
                   <td className="p-3">Edge Web Serving & DNS</td>
                   <td className="p-3">Encrypted web traffic & IP logs</td>
-                  <td className="p-3">SOC 2, Privacy Shield 2.0 / SCCs</td>
+                  <td className="p-3">Encrypted in transit; provider data-processing terms</td>
                 </tr>
               </tbody>
             </table>

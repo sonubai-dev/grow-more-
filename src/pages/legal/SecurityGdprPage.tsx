@@ -49,8 +49,8 @@ export const SecurityGdprPage: React.FC = () => {
           </div>
           <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl text-center space-y-1">
             <Server className="w-5 h-5 text-emerald-600 mx-auto" />
-            <div className="font-bold text-xs text-slate-900">SOC 2 & ISO 27001</div>
-            <div className="text-[10px] text-slate-500">Tier-4 Cloud Centers</div>
+            <div className="font-bold text-xs text-slate-900">No gating</div>
+            <div className="text-[10px] text-slate-500">Same choices, every rating</div>
           </div>
           <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl text-center space-y-1">
             <FileCheck2 className="w-5 h-5 text-amber-600 mx-auto" />
@@ -83,12 +83,10 @@ export const SecurityGdprPage: React.FC = () => {
             2. Cloud Infrastructure & Hosting
           </h2>
           <p>
-            The ZellonAI platform is hosted entirely within Google Cloud Platform (GCP) and enterprise CDN networks. Our physical hosting infrastructure maintains the most rigorous compliance certifications in the cloud industry:
+            The ZellonAI platform runs on hosted cloud infrastructure and CDN networks. We rely on our hosting providers' own security programs for physical data-centre controls:
           </p>
           <ul className="list-disc list-inside space-y-1 text-sm pl-2">
-            <li><strong>SOC 1, SOC 2 Type II, and SOC 3</strong> independent audit compliance</li>
-            <li><strong>ISO/IEC 27001, 27017, and 27018</strong> certified information security management</li>
-            <li><strong>PCI-DSS Level 1</strong> compliant payment tokenization and processing facilities</li>
+            <li><strong>Underlying providers</strong> maintain their own security and compliance programs; ZellonAI does not claim independent SOC 2, ISO 27001 or PCI-DSS certification.</li>
             <li><strong>Multi-Zone Redundancy:</strong> Real-time replication across independent availability zones with automated failover and daily encrypted snapshots.</li>
           </ul>
         </section>
