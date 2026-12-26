@@ -119,20 +119,12 @@ export const Footer: React.FC = () => {
                   WhatsApp: +91 9341718066
                 </a>
               </div>
-
-              <div className="pt-2 text-[11px] text-slate-500 border-t border-slate-800/80">
-                <span>Verified Developer &amp; Author: </span>
-                <strong className="text-slate-300">Solita Solutions</strong>
-              </div>
             </div>
           </div>
         </div>
 
-        <div className="mt-12 pt-8 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-4">
+        <div className="mt-12 pt-8 border-t border-slate-800 text-center text-xs text-slate-500">
           <p>© {new Date().getFullYear()} ZellonAI — Powered by Solita Solutions. All rights reserved.</p>
-          <p className="flex items-center gap-2 text-center sm:text-right">
-            <span>Developed &amp; Maintained by <strong className="text-slate-300">Solita Solutions</strong> • Gaya, Bihar 824232, India</span>
-          </p>
         </div>
       </div>
     </footer>

@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Copy, CheckCircle2, Check, ExternalLink, RefreshCw } from 'lucide-react';
-import { Button } from '../ui/Button';
-import { getBaseTemplates, applyContextToTemplate, TemplateOption, BusinessData } from '../../lib/templateEngine';
+import { Check, ExternalLink, Loader2, RefreshCw } from 'lucide-react';
+import { getBaseTemplates, TemplateOption, BusinessData } from '../../lib/templateEngine';
 
 interface ReviewTemplateGeneratorProps {
   businessData: BusinessData;
@@ -9,199 +8,162 @@ interface ReviewTemplateGeneratorProps {
   isRedirecting: boolean;
 }
 
-const CONTEXT_OPTIONS = [
-  'Great service',
-  'Friendly staff',
-  'High quality',
-  'Fast service',
-  'Professional team',
-  'Clean & comfortable',
-  'Good value',
-  'Overall experience'
-];
-
 export const ReviewTemplateGenerator: React.FC<ReviewTemplateGeneratorProps> = ({
   businessData,
   onContinueToGoogle,
-  isRedirecting
+  isRedirecting,
 }) => {
-  const [selectedContexts, setSelectedContexts] = useState<string[]>([]);
-  const [customNote, setCustomNote] = useState('');
-  const [baseTemplates, setBaseTemplates] = useState<TemplateOption[]>([]);
-  const [selectedTemplateId, setSelectedTemplateId] = useState<string>('short');
+  const [templates, setTemplates] = useState<TemplateOption[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [hasCopied, setHasCopied] = useState(false);
 
-  // Generate templates only on mount and explicit refresh
   useEffect(() => {
-    setBaseTemplates(getBaseTemplates(businessData));
-  }, [businessData]);
-
-  // Apply current context to the base templates
-  const templates = baseTemplates.map(t => ({
-    ...t,
-    text: applyContextToTemplate(t.text, selectedContexts, customNote)
-  }));
-
-  const toggleContext = (ctx: string) => {
-    setSelectedContexts(prev => 
-      prev.includes(ctx) 
-        ? prev.filter(c => c !== ctx)
-        : [...prev, ctx]
-    );
-  };
+    setTemplates(getBaseTemplates(businessData));
+    setSelectedId(null);
+    setCopiedId(null);
+  }, [businessData.businessName, businessData.category, businessData.location]);
 
   const handleRefresh = () => {
-    setBaseTemplates(getBaseTemplates(businessData));
+    setTemplates(getBaseTemplates(businessData));
+    setSelectedId(null);
+    setCopiedId(null);
   };
 
-  const handleCopy = async (id: string, text: string) => {
+  const handleSelectTemplate = async (template: TemplateOption) => {
+    setSelectedId(template.id);
     try {
-      await navigator.clipboard.writeText(text);
-      setCopiedId(id);
-      setSelectedTemplateId(id);
-      setHasCopied(true);
-      setTimeout(() => setCopiedId(null), 2000);
-    } catch (err) {
-      console.error('Failed to copy text', err);
+      await navigator.clipboard.writeText(template.text);
+      setCopiedId(template.id);
+    } catch {
+      setCopiedId(null);
     }
   };
 
-  const selectedTemplate = templates.find(t => t.id === selectedTemplateId);
+  const GoogleGIcon = () => (
+    <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
+      />
+    </svg>
+  );
+
+  const labelFor = (type: TemplateOption['type']) =>
+    type === 'short' ? 'Short' : type === 'detailed' ? 'Detailed' : 'Helpful';
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300 w-full text-left pt-2">
-      <div className="text-center space-y-1 mb-4">
-        <div className="inline-flex items-center justify-center p-2 bg-indigo-50 text-indigo-600 rounded-full mb-2">
-          <CheckCircle2 className="w-6 h-6" />
-        </div>
-        <h3 className="text-xl font-bold text-slate-900">Share your experience</h3>
-        <p className="text-sm text-slate-500">
-          Choose a review you like, make any changes, then copy it to Google.
+    <div className="w-full space-y-4 text-left animate-in fade-in duration-200">
+      <div className="text-center space-y-1">
+        <h3 className="text-base sm:text-lg font-bold text-slate-900">
+          Thank you for visiting!
+        </h3>
+        <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
+          Tap any template below to copy it and open Google — or write your own words freely.
         </p>
       </div>
 
-      {/* Context Selection */}
-      <div className="space-y-3">
-        <label className="block text-sm font-semibold text-slate-700">
-          What did you like about your experience? <span className="text-slate-400 font-normal">(Optional)</span>
-        </label>
-        <div className="flex flex-wrap gap-2">
-          {CONTEXT_OPTIONS.map(ctx => (
-            <button
-              key={ctx}
-              type="button"
-              onClick={() => toggleContext(ctx)}
-              className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
-                selectedContexts.includes(ctx)
-                  ? 'bg-indigo-100 border-indigo-200 text-indigo-700'
-                  : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-              }`}
-            >
-              {ctx}
-            </button>
-          ))}
-        </div>
-        <textarea
-          value={customNote}
-          onChange={(e) => setCustomNote(e.target.value)}
-          placeholder="Write something else..."
-          className="w-full mt-2 rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none resize-none"
-          rows={2}
-        />
+      <div className="flex items-center justify-between pt-1">
+        <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+          Pick a template
+        </span>
+        <button
+          type="button"
+          onClick={handleRefresh}
+          className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-700 cursor-pointer"
+        >
+          <RefreshCw className="w-3.5 h-3.5" />
+          More options
+        </button>
       </div>
 
-      {/* Templates */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <label className="block text-sm font-semibold text-slate-700">Review Templates</label>
-          <button 
-            type="button"
-            onClick={handleRefresh}
-            className="text-xs text-indigo-600 flex items-center gap-1 hover:text-indigo-700 cursor-pointer font-medium"
-          >
-            <RefreshCw className="w-3 h-3" /> Refresh
-          </button>
-        </div>
-        
-        <div className="grid grid-cols-1 gap-3">
-          {templates.map(template => (
-            <div 
+      <div className="space-y-2.5">
+        {templates.map((template) => {
+          const isSelected = selectedId === template.id;
+          const isCopied = copiedId === template.id;
+          return (
+            <button
               key={template.id}
-              onClick={() => setSelectedTemplateId(template.id)}
-              className={`p-4 rounded-xl border cursor-pointer transition-all ${
-                selectedTemplateId === template.id 
-                  ? 'border-indigo-500 ring-1 ring-indigo-500 bg-indigo-50/10' 
+              type="button"
+              onClick={() => handleSelectTemplate(template)}
+              className={`w-full text-left p-3.5 sm:p-4 rounded-2xl border transition-all cursor-pointer active:scale-[0.99] ${
+                isSelected
+                  ? 'border-indigo-600 bg-indigo-50/50 ring-2 ring-indigo-500/20'
                   : 'border-slate-200 bg-white hover:border-slate-300'
               }`}
             >
-              <div className="flex justify-between items-start gap-4 mb-2">
-                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                  {template.type === 'short' ? 'Short & Sweet' : template.type === 'detailed' ? 'Detailed' : 'Local Guide'}
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  {labelFor(template.type)}
                 </span>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleCopy(template.id, template.text);
-                  }}
-                  className={`flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-md transition-colors ${
-                    copiedId === template.id 
-                      ? 'bg-emerald-100 text-emerald-700' 
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
-                >
-                  {copiedId === template.id ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                  {copiedId === template.id ? 'Copied' : 'Copy'}
-                </button>
+                {isSelected && (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                    <Check className="w-3 h-3" />
+                    {isCopied ? 'Copied' : 'Selected'}
+                  </span>
+                )}
               </div>
               <p className="text-sm text-slate-700 leading-relaxed">
-                "{template.text}"
+                {template.text}
               </p>
-              <div className="mt-2 text-right">
-                <span className="text-[10px] text-slate-400">{template.text.length} chars</span>
-              </div>
-            </div>
-          ))}
-        </div>
+            </button>
+          );
+        })}
       </div>
 
-      {/* Main Actions */}
-      <div className="pt-4 space-y-3">
-        <Button
-          onClick={() => {
-            if (selectedTemplate && !hasCopied) {
-              handleCopy(selectedTemplate.id, selectedTemplate.text);
-            } else {
-              onContinueToGoogle();
-            }
-          }}
-          disabled={isRedirecting}
-          variant={hasCopied ? 'primary' : 'outline'}
-          className={`w-full justify-center ${!hasCopied ? 'bg-slate-900 text-white hover:bg-slate-800' : ''}`}
-          size="lg"
-        >
-          {isRedirecting ? (
-            'Connecting to Google...'
-          ) : hasCopied ? (
-            <>
-              Continue to Google <ExternalLink className="w-4 h-4 ml-2" />
-            </>
-          ) : (
-            <>
-              <Copy className="w-4 h-4 mr-2" /> Copy & Continue to Google
-            </>
+      {/* Single Google Review Button — always visible on screen after selecting a template */}
+      {selectedId ? (
+        <div className="sticky bottom-3 z-20 pt-2 bg-white/95 backdrop-blur-sm rounded-2xl p-2 -mx-2 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] border border-slate-100 space-y-1.5">
+          <button
+            type="button"
+            id="leave-google-review-btn"
+            onClick={onContinueToGoogle}
+            disabled={isRedirecting}
+            className="w-full flex items-center justify-center gap-2.5 px-5 py-3.5 bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-semibold text-sm sm:text-base rounded-xl shadow-sm transition-all cursor-pointer disabled:opacity-75"
+          >
+            {isRedirecting ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Opening Google...</span>
+              </>
+            ) : (
+              <>
+                <GoogleGIcon />
+                <span>Continue to Google</span>
+                <ExternalLink className="w-4 h-4 text-slate-400" />
+              </>
+            )}
+          </button>
+          {copiedId && (
+            <p className="text-[11px] text-center text-emerald-700 font-medium">
+              Text copied — paste or edit it on Google as you like.
+            </p>
           )}
-        </Button>
-        {hasCopied && (
-          <p className="text-xs text-center text-emerald-600 font-medium flex items-center justify-center gap-1">
-            <CheckCircle2 className="w-3.5 h-3.5" /> Review text copied to clipboard!
-          </p>
-        )}
-        <p className="text-[11px] text-slate-400 text-center leading-tight">
-          You will be redirected directly to Google's official review page for {businessData.businessName}.
-        </p>
-      </div>
+        </div>
+      ) : (
+        <div className="pt-1 text-center">
+          <button
+            type="button"
+            id="skip-templates-google-btn"
+            onClick={onContinueToGoogle}
+            disabled={isRedirecting}
+            className="text-xs font-medium text-slate-500 hover:text-indigo-600 underline underline-offset-2 cursor-pointer"
+          >
+            Or skip templates and write your own review on Google
+          </button>
+        </div>
+      )}
     </div>
   );
 };

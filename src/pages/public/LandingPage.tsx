@@ -392,35 +392,35 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* Dashboard Preview Section */}
-      <section id="preview" className="py-20 bg-slate-900 text-white">
+      <section id="preview" className="py-20 bg-white text-slate-900 border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
             <div className="space-y-6">
               <Badge variant="purple" size="md">Intuitive Control Center</Badge>
-              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
                 All Your Customer Sentiments in One Single Clean View
               </h2>
-              <p className="text-slate-300 text-base leading-relaxed">
+              <p className="text-slate-600 text-base leading-relaxed">
                 ZellonAI provides clear operational visibility. See incoming ratings, respond to private feedback notes, and track how customers choose to share their experience.
               </p>
 
               <div className="space-y-3 pt-2">
                 <div className="flex items-start gap-3">
-                  <div className="p-1 rounded-full bg-emerald-500/20 text-emerald-400 mt-1">
+                  <div className="p-1 rounded-full bg-emerald-50 text-emerald-600 mt-1 border border-emerald-200">
                     <CheckCircle2 className="w-4 h-4" />
                   </div>
                   <div>
-                    <h4 className="text-sm font-bold text-white">Feedback Categorization</h4>
-                    <p className="text-xs text-slate-400">View customer-initiated Google review clicks alongside private feedback notes.</p>
+                    <h4 className="text-sm font-bold text-slate-900">Feedback Categorization</h4>
+                    <p className="text-xs text-slate-600">View customer-initiated Google review clicks alongside private feedback notes.</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
-                  <div className="p-1 rounded-full bg-emerald-500/20 text-emerald-400 mt-1">
+                  <div className="p-1 rounded-full bg-emerald-50 text-emerald-600 mt-1 border border-emerald-200">
                     <CheckCircle2 className="w-4 h-4" />
                   </div>
                   <div>
-                    <h4 className="text-sm font-bold text-white">Multi-Location Capable</h4>
-                    <p className="text-xs text-slate-400">Manage multiple clinics, dining outlets, or stores from a single login.</p>
+                    <h4 className="text-sm font-bold text-slate-900">Multi-Location Capable</h4>
+                    <p className="text-xs text-slate-600">Manage multiple clinics, dining outlets, or stores from a single login.</p>
                   </div>
                 </div>
               </div>
@@ -435,37 +435,37 @@ export const LandingPage: React.FC = () => {
             </div>
 
             {/* Right Card */}
-            <div className="bg-slate-800 border border-slate-700 rounded-2xl p-6 shadow-xl space-y-4">
-              <div className="flex items-center justify-between pb-4 border-b border-slate-700">
+            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
+              <div className="flex items-center justify-between pb-4 border-b border-slate-200">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg bg-indigo-500 flex items-center justify-center font-bold text-white text-xs">
+                  <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center font-bold text-white text-xs">
                     AD
                   </div>
                   <div>
-                    <p className="text-sm font-bold text-white">Example Clinic (Sample)</p>
-                    <p className="text-xs text-slate-400">Illustrative sample — not real customer data</p>
+                    <p className="text-sm font-bold text-slate-900">Example Clinic (Sample)</p>
+                    <p className="text-xs text-slate-500">Illustrative sample — not real customer data</p>
                   </div>
                 </div>
-                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-700 text-slate-200">
+                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-700">
                   Sample View
                 </span>
               </div>
 
               {/* Sample feedback entries */}
               <div className="space-y-3">
-                <div className="p-3.5 rounded-xl bg-slate-900/80 border border-slate-700/80">
+                <div className="p-3.5 rounded-xl bg-white border border-slate-200">
                   <div className="flex items-center justify-between text-xs mb-1">
-                    <span className="font-semibold text-white">Sample Customer A</span>
-                    <span className="text-emerald-400 font-bold">Chose: Post on Google</span>
+                    <span className="font-semibold text-slate-900">Sample Customer A</span>
+                    <span className="text-emerald-700 font-bold">Chose: Post on Google</span>
                   </div>
-                  <p className="text-xs text-slate-300">&quot;Friendly staff and clear explanation during the appointment.&quot;</p>
+                  <p className="text-xs text-slate-600">&quot;Friendly staff and clear explanation during the appointment.&quot;</p>
                 </div>
-                <div className="p-3.5 rounded-xl bg-slate-900/80 border border-slate-700/80">
+                <div className="p-3.5 rounded-xl bg-white border border-slate-200">
                   <div className="flex items-center justify-between text-xs mb-1">
-                    <span className="font-semibold text-white">Sample Customer B</span>
-                    <span className="text-slate-300 font-bold">Chose: Private Feedback</span>
+                    <span className="font-semibold text-slate-900">Sample Customer B</span>
+                    <span className="text-slate-600 font-bold">Chose: Private Feedback</span>
                   </div>
-                  <p className="text-xs text-slate-300">&quot;Waiting time was longer than expected today.&quot;</p>
+                  <p className="text-xs text-slate-600">&quot;Waiting time was longer than expected today.&quot;</p>
                 </div>
               </div>
             </div>
