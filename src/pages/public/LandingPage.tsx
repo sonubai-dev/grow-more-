@@ -183,11 +183,11 @@ export const LandingPage: React.FC = () => {
                   Try Live Simulator
                 </Button>
               </a>
-              <a href="https://g.page/r/CaN_yK2UD5qJEBM/review" target="_blank" rel="noopener noreferrer" className="w-full sm:w-auto">
+              <Link to="/r/solita" className="w-full sm:w-auto">
                 <Button id="hero-cta-live-review" variant="ghost" size="lg" className="w-full sm:w-auto text-slate-700 hover:text-indigo-600 hover:bg-slate-100" leftIcon={<Star className="w-4 h-4 text-amber-500 fill-amber-500" />}>
-                  Live Review Link
+                  Open a Live Review Page
                 </Button>
-              </a>
+              </Link>
             </div>
 
             {/* Micro reassurance badges */}
@@ -196,7 +196,7 @@ export const LandingPage: React.FC = () => {
                 <CheckCircle2 className="w-4 h-4 text-emerald-600" /> No Credit Card Required
               </span>
               <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600" /> Setup in Under 2 Minutes
+                <CheckCircle2 className="w-4 h-4 text-emerald-600" /> No App Download for Customers
               </span>
               <span className="flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600" /> Cancel Anytime
@@ -598,16 +598,16 @@ export const LandingPage: React.FC = () => {
                 Create Your Review Link Now
               </Button>
             </Link>
-            <a href="https://g.page/r/CaN_yK2UD5qJEBM/review" target="_blank" rel="noopener noreferrer" className="w-full sm:w-auto">
+            <Link to="/r/solita" className="w-full sm:w-auto">
               <Button
                 id="cta-demo-review-btn"
                 variant="outline-white"
                 size="lg"
                 className="w-full sm:w-auto font-semibold"
               >
-                View Customer Experience
+                Open a Live Review Page
               </Button>
-            </a>
+            </Link>
           </div>
         </div>
       </section>

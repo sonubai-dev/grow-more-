@@ -244,7 +244,7 @@ export const GoogleGuidelinesPage: React.FC = () => {
             <li>Log into your <strong>Google Business Profile</strong> manager.</li>
             <li>Locate the fraudulent review and click the three vertical dots icon (⋮).</li>
             <li>Select <strong>&quot;Report review&quot;</strong> and choose the appropriate violation category (e.g., &quot;Off-topic&quot;, &quot;Spam&quot;, &quot;Conflict of interest&quot;).</li>
-            <li>Google typically investigates reported reviews within 3 to 5 business days.</li>
+            <li>Google reviews reports under its own policies and timelines. ZellonAI cannot guarantee removal or how long a review stays online.</li>
           </ol>
         </section>
 

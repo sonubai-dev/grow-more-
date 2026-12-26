@@ -108,7 +108,7 @@ export const SecurityGdprPage: React.FC = () => {
                 Encryption in Transit
               </strong>
               <p className="text-xs text-slate-600">
-                100% of network traffic between browsers, QR code scans, mobile devices, and ZellonAI servers is encrypted via <strong>TLS 1.3 / HTTPS</strong> with forward secrecy. HTTP Strict Transport Security (HSTS) is permanently enforced.
+                Network traffic between browsers, QR code scans, mobile devices, and ZellonAI servers is encrypted via <strong>TLS 1.3 / HTTPS</strong> with forward secrecy. HTTP Strict Transport Security (HSTS) is sent by the app.
               </p>
             </div>
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
@@ -132,7 +132,7 @@ export const SecurityGdprPage: React.FC = () => {
             ZellonAI utilizes a multi-tenant cloud architecture. Every business account is assigned a unique tenant identifier (<code className="text-xs bg-slate-100 px-1 py-0.5 rounded">businessId</code>). All database reads, writes, and analytics aggregations are scoped and validated at the application and security-rules layer.
           </p>
           <p className="text-sm">
-            It is mathematically impossible for another subscriber or unauthorized party to query, access, or manipulate another tenant&apos;s customer feedback tickets or business metrics.
+            Access controls and database policies are designed to prevent another subscriber or unauthorized party from querying, accessing, or manipulating another tenant&apos;s customer feedback or business metrics.
           </p>
         </section>
 
@@ -146,7 +146,7 @@ export const SecurityGdprPage: React.FC = () => {
           </p>
           <ul className="list-disc list-inside space-y-1.5 text-sm pl-2">
             <li><strong>Super Admin:</strong> Platform operators with audited emergency access for maintenance and customer support.</li>
-            <li><strong>Business Owner:</strong> Full authority over subscription billing, Google Maps connection, member invites, and review threshold configurations.</li>
+            <li><strong>Business Owner:</strong> Full authority over subscription billing, Google Maps connection, member invites, and review-page display settings.</li>
             <li><strong>Manager / Staff:</strong> Read-and-reply access to customer feedback tickets without access to subscription billing or credential management.</li>
           </ul>
         </section>

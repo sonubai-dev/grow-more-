@@ -98,7 +98,7 @@ export const PrivacyPolicyPage: React.FC = () => {
             <li><strong>Account Identity:</strong> Full name, professional email address, account password hash, and profile picture.</li>
             <li><strong>Business Profile Data:</strong> Business name, industry category, physical location address, telephone number, website URL, and Google Maps Place ID.</li>
             <li><strong>Commercial & Billing Records:</strong> Subscription tier, transaction histories, and payment processor identifiers (note: raw credit card details are handled directly by PCI-DSS Level 1 certified gateways).</li>
-            <li><strong>Custom Configuration:</strong> Logo graphics, brand colors, custom SMS/Email message templates, rating threshold triggers, and team member permissions.</li>
+            <li><strong>Custom Configuration:</strong> Logo graphics, brand colors, custom SMS/Email message templates, review-page display settings, and team member permissions.</li>
           </ul>
 
           <h3 className="text-lg font-bold text-slate-900 mt-4">B. End-Customers / Feedback Respondents</h3>

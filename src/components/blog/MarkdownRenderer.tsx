@@ -25,7 +25,8 @@ function renderInlineMarkdown(text: string): React.ReactNode[] {
         const label = linkMatch[1];
         const rawHref = linkMatch[2].trim();
         const isInternal = rawHref.startsWith('/');
-        const safeHref = isInternal
+        const isMailto = /^mailto:[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(rawHref);
+        const safeHref = isInternal || isMailto
           ? rawHref
           : resolveSafeExternalUrl(rawHref, null, 'https://zellonai.online');
 
@@ -33,8 +34,8 @@ function renderInlineMarkdown(text: string): React.ReactNode[] {
           <a
             key={`lnk_${keyIdx++}`}
             href={safeHref}
-            target={isInternal ? undefined : '_blank'}
-            rel={isInternal ? undefined : 'noopener noreferrer'}
+            target={isInternal || isMailto ? undefined : '_blank'}
+            rel={isInternal || isMailto ? undefined : 'noopener noreferrer'}
             className="text-indigo-600 font-semibold underline decoration-indigo-300 hover:text-indigo-700 hover:decoration-indigo-600 transition-colors"
           >
             {label}

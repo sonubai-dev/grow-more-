@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '../lib/server/adminAuth.js';
+import { BUILTIN_BLOG_POSTS } from '../lib/builtinBlogs.js';
 
 const BASE_URL = 'https://zellonai.online';
 const LAST_STATIC_REVIEW = '2026-12-25';
@@ -77,6 +78,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     });
   } catch (err: any) {
     console.warn('[Sitemap API] Blog lookup warning:', err?.message || err);
+  }
+
+  // Always include published code-shipped guides, deduped by slug.
+  const sitemapSlugs = new Set(blogEntries.map((entry) => entry.slug));
+  for (const post of BUILTIN_BLOG_POSTS) {
+    if (!post.isPublished || sitemapSlugs.has(post.slug)) continue;
+    sitemapSlugs.add(post.slug);
+    const rawDate = post.updatedAt || post.publishedAt || LAST_STATIC_REVIEW;
+    blogEntries.push({
+      slug: post.slug,
+      lastmod: String(rawDate).split('T')[0] || LAST_STATIC_REVIEW,
+    });
   }
 
   const urlNodes = [

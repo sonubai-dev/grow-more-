@@ -11,6 +11,7 @@ import {
   PUBLIC_ROUTE_SEO,
   SITE_URL,
 } from '../src/lib/seoConfig';
+import { BUILTIN_BLOG_POSTS } from '../lib/builtinBlogs';
 
 interface BlogEntry {
   title: string;
@@ -44,7 +45,7 @@ function markdownToSimpleHtml(md: string): string {
       .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
       .replace(/\*(.+?)\*/g, '<em>$1</em>')
       .replace(/`(.+?)`/g, '<code>$1</code>')
-      .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '<a href="$2">$1</a>');
+      .replace(/\[([^\]]+)\]\(((?:https?:\/\/|mailto:)[^)]+)\)/g, '<a href="$2">$1</a>');
 
   for (const raw of lines) {
     const line = raw.trim();
@@ -74,27 +75,44 @@ function markdownToSimpleHtml(md: string): string {
 }
 
 function parseSeedBlogs(): BlogEntry[] {
-  if (!fs.existsSync(MIGRATION_006)) return [];
-  const sql = fs.readFileSync(MIGRATION_006, 'utf8');
   const entries: BlogEntry[] = [];
-  const re =
-    /title\s*=\s*'((?:''|[^'])*)',\s*excerpt\s*=\s*'((?:''|[^'])*)',\s*content\s*=\s*\$post\d+\$([\s\S]*?)\$post\d+\$,[\s\S]*?WHERE\s+slug\s*=\s*'([^']+)'/g;
-  let match: RegExpExecArray | null;
-  while ((match = re.exec(sql)) !== null) {
-    const unquote = (s: string) => s.replace(/''/g, "'");
+  if (fs.existsSync(MIGRATION_006)) {
+    const sql = fs.readFileSync(MIGRATION_006, 'utf8');
+    const re =
+      /title\s*=\s*'((?:''|[^'])*)',\s*excerpt\s*=\s*'((?:''|[^'])*)',\s*content\s*=\s*\$post\d+\$([\s\S]*?)\$post\d+\$,[\s\S]*?WHERE\s+slug\s*=\s*'([^']+)'/g;
+    let match: RegExpExecArray | null;
+    while ((match = re.exec(sql)) !== null) {
+      const unquote = (s: string) => s.replace(/''/g, "'");
+      entries.push({
+        title: unquote(match[1]),
+        excerpt: unquote(match[2]),
+        content: match[3].trim(),
+        slug: match[4],
+        category: match[4].includes('partner')
+          ? 'Freelancing'
+          : match[4].includes('maps') || match[4].includes('reviews-for-your-shop')
+            ? 'Google SEO'
+            : 'Business Growth',
+        publishedAt: LAST_UPDATED_DATE,
+      });
+    }
+  }
+
+  // Code-shipped guides that are available even before a CMS row exists.
+  const existingSlugs = new Set(entries.map((entry) => entry.slug));
+  for (const post of BUILTIN_BLOG_POSTS) {
+    if (!post.isPublished || existingSlugs.has(post.slug)) continue;
+    existingSlugs.add(post.slug);
     entries.push({
-      title: unquote(match[1]),
-      excerpt: unquote(match[2]),
-      content: match[3].trim(),
-      slug: match[4],
-      category: match[4].includes('partner')
-        ? 'Freelancing'
-        : match[4].includes('maps') || match[4].includes('reviews-for-your-shop')
-          ? 'Google SEO'
-          : 'Business Growth',
-      publishedAt: LAST_UPDATED_DATE,
+      title: post.title,
+      slug: post.slug,
+      excerpt: post.excerpt,
+      category: post.category,
+      content: post.content,
+      publishedAt: post.publishedAt || LAST_UPDATED_DATE,
     });
   }
+
   return entries;
 }
 

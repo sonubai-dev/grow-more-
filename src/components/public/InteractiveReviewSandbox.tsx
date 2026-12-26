@@ -22,7 +22,6 @@ interface PresetBusiness {
   name: string;
   category: string;
   icon: string;
-  googleReviewUrl?: string;
 }
 
 const PRESET_BUSINESSES: PresetBusiness[] = [
@@ -30,39 +29,33 @@ const PRESET_BUSINESSES: PresetBusiness[] = [
     name: 'Solita Solutions',
     category: 'Software & IT Solutions',
     icon: '⚡',
-    googleReviewUrl: 'https://g.page/r/CaN_yK2UD5qJEBM/review',
   },
   {
     name: 'Apex Dental Care',
     category: 'Healthcare & Dental',
     icon: '🏥',
-    googleReviewUrl: 'https://g.page/r/CaN_yK2UD5qJEBM/review',
   },
   {
     name: 'The Roast Cafe',
     category: 'Restaurant & Dining',
     icon: '☕',
-    googleReviewUrl: 'https://g.page/r/CaN_yK2UD5qJEBM/review',
   },
   {
     name: 'Aura Unisex Salon',
     category: 'Beauty & Wellness',
     icon: '💇',
-    googleReviewUrl: 'https://g.page/r/CaN_yK2UD5qJEBM/review',
   },
   {
     name: 'Prime Auto Works',
     category: 'Automotive & Detailing',
     icon: '🔧',
-    googleReviewUrl: 'https://g.page/r/CaN_yK2UD5qJEBM/review',
   },
 ];
 
 export const InteractiveReviewSandbox: React.FC = () => {
   const [businessName, setBusinessName] = useState('Solita Solutions');
   const [selectedCategory, setSelectedCategory] = useState('Software & IT Solutions');
-  const [googleReviewUrl, setGoogleReviewUrl] = useState('https://g.page/r/CaN_yK2UD5qJEBM/review');
-  const [rating, setRating] = useState<number>(5);
+  const [rating, setRating] = useState<number>(0);
   const [hoverRating, setHoverRating] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState<'phone' | 'stand'>('phone');
   const [copied, setCopied] = useState(false);
@@ -158,9 +151,6 @@ export const InteractiveReviewSandbox: React.FC = () => {
                       onClick={() => {
                         setBusinessName(preset.name);
                         setSelectedCategory(preset.category);
-                        if (preset.googleReviewUrl) {
-                          setGoogleReviewUrl(preset.googleReviewUrl);
-                        }
                         setSimulatedGoogleRedirect(false);
                         setPrivateFeedbackSent(false);
                       }}
@@ -217,10 +207,14 @@ export const InteractiveReviewSandbox: React.FC = () => {
                   </div>
 
                   <p className="text-sm font-semibold text-white mt-2">
-                    {ratingLabels[currentDisplayRating]?.mood}
+                    {hoverRating === null && rating === 0
+                      ? 'No star is pre-selected'
+                      : `${ratingLabels[currentDisplayRating]?.mood ?? ''}`}
                   </p>
                   <p className="text-xs text-slate-400 mt-0.5">
-                    {ratingLabels[currentDisplayRating]?.text}
+                    {hoverRating === null && rating === 0
+                      ? 'Tap any star to preview the exact screen a customer sees.'
+                      : ratingLabels[currentDisplayRating]?.text}
                   </p>
                 </div>
               </div>
@@ -236,7 +230,9 @@ export const InteractiveReviewSandbox: React.FC = () => {
                     <p className="font-bold text-sm text-white flex flex-wrap items-center gap-2">
                       <span className="text-emerald-400">Same Ask, Both Choices</span>
                       <span className="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded font-mono">
-                        {currentDisplayRating} STAR{currentDisplayRating > 1 ? 'S' : ''}
+                        {currentDisplayRating > 0
+                          ? `${currentDisplayRating} STAR${currentDisplayRating > 1 ? 'S' : ''}`
+                          : 'NO STAR PRE-SELECTED'}
                       </span>
                     </p>
                     <p className="text-xs leading-relaxed text-slate-300">
@@ -260,11 +256,11 @@ export const InteractiveReviewSandbox: React.FC = () => {
                     className="w-full justify-center bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3.5 rounded-xl shadow-lg shadow-indigo-600/30 group"
                     rightIcon={<ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />}
                   >
-                    Claim /r/{slug} &amp; Free QR Stand
+                    Create /r/{slug} &amp; Free QR Stand
                   </Button>
                 </Link>
                 <p className="text-center text-[11px] text-slate-400 mt-2.5">
-                  ✨ Instant 14-day free trial • No credit card required • Active in 2 minutes
+                  ✨ Instant 14-day free trial • No credit card required • Cancel anytime
                 </p>
               </div>
 
@@ -338,7 +334,7 @@ export const InteractiveReviewSandbox: React.FC = () => {
                           {businessName || 'Your Business'}
                         </h3>
                         <p className="text-xs text-slate-500 mt-0.5">
-                          Verified Local Customer Feedback
+                          Sample screen — preview only
                         </p>
 
                         <div className="my-6 p-4 rounded-2xl bg-white border border-slate-200 shadow-xs">
@@ -372,6 +368,16 @@ export const InteractiveReviewSandbox: React.FC = () => {
                         </div>
 
                         {/* SAME TWO CHOICES FOR EVERY RATING (1–5 STARS) */}
+                        {rating === 0 ? (
+                          <div className="p-4 rounded-2xl bg-white border border-dashed border-slate-300 text-center">
+                            <p className="text-xs font-semibold text-slate-700">
+                              No star is pre-selected.
+                            </p>
+                            <p className="text-[11px] text-slate-500 mt-1">
+                              Tap a star above. Whatever rating the customer picks, the same two choices appear.
+                            </p>
+                          </div>
+                        ) : (
                         <div className="p-4 rounded-2xl bg-white border border-slate-200 text-left space-y-3 animate-in fade-in zoom-in-95 duration-200">
                           <div className="flex items-center gap-2">
                             <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24">
@@ -402,20 +408,18 @@ export const InteractiveReviewSandbox: React.FC = () => {
                             </div>
                           </div>
 
-                          <a
-                            href={googleReviewUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
+                          <button
+                            type="button"
                             onClick={() => setSimulatedGoogleRedirect(true)}
                             className="w-full py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-colors cursor-pointer"
                           >
                             <span>Post a review on Google</span>
                             <ExternalLink className="w-3.5 h-3.5" />
-                          </a>
+                          </button>
 
                           {simulatedGoogleRedirect && (
                             <p className="text-[10px] text-emerald-700 font-medium text-center animate-in fade-in">
-                              ✓ Opens Google&apos;s review page in a new tab.
+                              ✓ Demo preview — on a live page this opens your business&apos;s Google review page in a new tab.
                             </p>
                           )}
 
@@ -444,11 +448,12 @@ export const InteractiveReviewSandbox: React.FC = () => {
 
                             {privateFeedbackSent && (
                               <p className="text-[10px] text-emerald-700 font-semibold text-center animate-in fade-in">
-                                ✓ Private feedback sent directly to the business team.
+                                ✓ Demo preview — on a live page this goes privately to the business dashboard.
                               </p>
                             )}
                           </div>
                         </div>
+                        )}
                       </div>
 
                       {/* Phone Footer */}
@@ -479,18 +484,16 @@ export const InteractiveReviewSandbox: React.FC = () => {
                     {businessName || 'Your Business'}
                   </h4>
 
-                  {/* 5-Star Graphics */}
-                  <div className="flex items-center justify-center gap-1 my-3">
-                    {[1, 2, 3, 4, 5].map((i) => (
-                      <Star key={i} className="w-4 h-4 fill-amber-400 text-amber-400" />
-                    ))}
-                  </div>
+                  {/* Customer Rating Prompt */}
+                  <p className="text-[10px] font-semibold text-slate-500 my-3">
+                    Customer rates 1–5 stars on their own phone
+                  </p>
 
-                  {/* Scannable Live QR Code Box */}
+                  {/* Preview QR Code Box (live QR is generated after signup) */}
                   <div className="p-3 bg-white border-2 border-slate-900 rounded-2xl shadow-sm my-2">
                     <img
                       src={qrCodeUrl}
-                      alt={`${businessName} QR Stand`}
+                      alt={`${businessName} QR Stand preview`}
                       className="w-44 h-44 object-contain"
                       loading="lazy"
                     />
@@ -501,7 +504,7 @@ export const InteractiveReviewSandbox: React.FC = () => {
                     Scan with any phone camera
                   </p>
                   <p className="text-[10px] text-slate-500 mt-0.5">
-                    Takes only 5 seconds • No app download
+                    No app download • Same two choices for every rating
                   </p>
 
                   {/* Stand Base Visual */}
@@ -522,7 +525,7 @@ export const InteractiveReviewSandbox: React.FC = () => {
                     className="flex-1 py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center justify-center gap-1.5 transition-colors"
                   >
                     {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                    <span>{copied ? 'Copied Link' : 'Copy Link'}</span>
+                    <span>{copied ? 'Preview Link Copied' : 'Copy Preview Link'}</span>
                   </button>
 
                   <Link

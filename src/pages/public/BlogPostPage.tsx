@@ -269,7 +269,7 @@ export const BlogPostPage: React.FC = () => {
                 Own a shop — or want to earn 5-month recurring commissions?
               </h2>
               <p className="text-sm text-slate-300 mt-2 max-w-2xl leading-relaxed">
-                Shopkeepers can print a 300 DPI Review QR counter poster in 2 minutes. College students and freelancers earn ₹50/month on ₹99 plans or 50% share/month on ₹499 plans for 5 billing months via UPI.
+                Shopkeepers can print a 300 DPI Review QR counter poster for their billing counter. College students and freelancers can join the free partner program for recurring commissions on paid referrals — current terms are listed on the <Link to="/partner" className="underline font-semibold text-white">partner page</Link>.
               </p>
 
               <div className="mt-6 flex flex-col sm:flex-row gap-3">

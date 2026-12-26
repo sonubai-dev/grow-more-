@@ -76,32 +76,32 @@ export const LegalHubPage: React.FC = () => {
           <div className="max-w-2xl space-y-3">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 text-xs font-semibold border border-indigo-400/30">
               <Award className="w-3.5 h-3.5" />
-              <span>Certified Reputation Integrity</span>
+              <span>Built Around Published Review Policies</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-              Built for High-Growth Businesses That Value Compliance
+              Built for Local Businesses That Value Fair Feedback
             </h2>
             <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
-              ZellonAI connects tens of thousands of consumer interactions to public Google listings and private merchant inboxes. We maintain rigorous standards to ensure our merchants succeed without risking algorithmic penalties or regulatory scrutiny.
+              ZellonAI connects public Google review choices and a private merchant inbox for every customer, regardless of star rating. We work to keep the product aligned with Google&apos;s published review policies — this is general information, not legal advice, and no outcome is guaranteed.
             </p>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-8 pt-6 border-t border-slate-800 text-xs">
             <div>
-              <div className="text-indigo-400 font-bold text-lg">100%</div>
-              <div className="text-slate-400">Google Policy Compliant</div>
+              <div className="text-indigo-400 font-bold text-lg">No gating</div>
+              <div className="text-slate-400">Every rating, both choices</div>
             </div>
             <div>
               <div className="text-indigo-400 font-bold text-lg">TLS 1.3</div>
-              <div className="text-slate-400">Full-Transit Encryption</div>
+              <div className="text-slate-400">Encrypted in transit</div>
             </div>
             <div>
               <div className="text-indigo-400 font-bold text-lg">GDPR / CCPA</div>
-              <div className="text-slate-400">Privacy Standard Aligned</div>
+              <div className="text-slate-400">Privacy standard aligned</div>
             </div>
             <div>
-              <div className="text-indigo-400 font-bold text-lg">SOC 2 / ISO</div>
-              <div className="text-slate-400">Audited Cloud Centers</div>
+              <div className="text-indigo-400 font-bold text-lg">India</div>
+              <div className="text-slate-400">Built by Solita Solutions</div>
             </div>
           </div>
         </div>

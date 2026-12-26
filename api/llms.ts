@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '../lib/server/adminAuth.js';
 import { SERVER_PLAN_PRICING_INR } from '../lib/server/security.js';
+import { BUILTIN_BLOG_POSTS } from '../lib/builtinBlogs.js';
 
 const LAST_UPDATED = '2026-12-25';
 const BASE_URL = 'https://zellonai.online';
@@ -13,6 +14,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const isFull = String(req.query?.format || '').toLowerCase() === 'full';
   const blogLines: string[] = [];
+  const seenBlogSlugs = new Set<string>();
 
   try {
     const readKey = process.env.SUPABASE_SERVICE_ROLE_KEY || SUPABASE_ANON_KEY;
@@ -26,6 +28,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     (data || []).forEach((post: any) => {
       if (post?.slug && post?.title) {
+        seenBlogSlugs.add(String(post.slug));
         const updated = (post.updated_at || post.published_at || LAST_UPDATED).toString().split('T')[0];
         blogLines.push(
           `- [${post.title}](${BASE_URL}/blog/${post.slug}) (${post.category || 'Guide'}, updated ${updated}): ${post.excerpt || ''}`
@@ -36,7 +39,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     console.warn('[LLMs.txt API] Blog lookup warning:', err?.message || err);
   }
 
+  // Published code-shipped guides not yet present in the CMS table.
+  for (const post of BUILTIN_BLOG_POSTS) {
+    if (!post.isPublished || seenBlogSlugs.has(post.slug)) continue;
+    seenBlogSlugs.add(post.slug);
+    const updated = (post.updatedAt || post.publishedAt || LAST_UPDATED).toString().split('T')[0];
+    blogLines.push(
+      `- [${post.title}](${BASE_URL}/blog/${post.slug}) (${post.category || 'Guide'}, updated ${updated}): ${post.excerpt || ''}`
+    );
+  }
+
   const fallbackBlogs = [
+    `- [How to Ask for Google Reviews the Right Way: A Google-Safe Checklist for Indian Local Businesses](${BASE_URL}/blog/how-to-ask-for-google-reviews-right-way)`,
     `- [How to Ask for Google Reviews Fairly for Your Shop in India (2026 Guide)](${BASE_URL}/blog/how-to-get-more-5-star-google-reviews-for-your-shop-in-india-2026)`,
     `- [Google Maps Local SEO Basics for Local Businesses, Cafes & Clinics](${BASE_URL}/blog/how-to-rank-1-on-google-maps-for-local-businesses-cafes-clinics)`,
     `- [Why Every Indian Shop Needs a Review QR Code Next to Their UPI Standee](${BASE_URL}/blog/why-every-indian-shop-needs-a-review-qr-code-next-to-upi-standee)`,

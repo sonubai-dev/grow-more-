@@ -500,10 +500,10 @@ export const PublicReviewPage: React.FC = () => {
       <div className="w-full max-w-lg mx-auto flex items-center justify-between text-xs text-slate-500 mb-4">
         <Link to="/" className="inline-flex items-center gap-1.5 font-bold text-slate-700 hover:text-indigo-600">
           <Sparkles className="w-4 h-4 text-indigo-600" />
-          <span>ZellonAI Verified</span>
+          <span>ZellonAI</span>
         </Link>
         <span className="inline-flex items-center gap-1 text-slate-500">
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> Verified Customer Portal
+          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> Customer Feedback Portal
         </span>
       </div>
 
