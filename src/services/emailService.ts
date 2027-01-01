@@ -15,6 +15,7 @@
 
 import { formatEmailPlanLabel, isGrowthOrHigherPlan } from '../lib/trialHelper';
 import { safeParseJson } from '../lib/httpSafe';
+import { supabase, isSupabaseConfigured } from '../lib/supabase';
 
 export interface SendEmailPayload {
   to: string | string[];
@@ -84,6 +85,7 @@ export interface NegativeReviewAlertParams {
   rating: number;
   comment?: string;
   businessId?: string;
+  feedbackId?: string;
   plan?: string;
   status?: string;
 }
@@ -111,7 +113,7 @@ export interface EnterpriseLeadParams {
 export function getAdminEmails(): string[] {
   const adminStr =
     (typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_ADMIN_EMAILS) ||
-    'admin@zellonai.online,ssdd747346@gmail.com';
+    'admin@zellonai.online';
   return adminStr
     .split(',')
     .map((e: string) => e.trim().toLowerCase())
@@ -134,11 +136,19 @@ function getAppOrigin(): string {
  */
 export async function sendEmail(payload: SendEmailPayload): Promise<{ success: boolean; id?: string; error?: string }> {
   try {
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
+    if (isSupabaseConfigured) {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.access_token) {
+        headers.Authorization = `Bearer ${session.access_token}`;
+      }
+    }
+
     const response = await fetch('/api/send-email', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers,
       body: JSON.stringify(payload),
     });
 
@@ -654,6 +664,15 @@ export async function sendSubscriptionFailedEmail(params: SubscriptionFailedPara
 // ==========================================
 // 6. PRIVATE FEEDBACK EMAIL ALERT (GROWTH ₹499+ ONLY)
 // ==========================================
+function escapeEmailHtml(value: string): string {
+  return String(value || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 export async function sendNegativeReviewAlert(params: NegativeReviewAlertParams): Promise<{ success: boolean; id?: string; error?: string }> {
   const statusLower = String(params.status || '').toLowerCase();
   if (!isGrowthOrHigherPlan(params.plan) || ['trial', 'suspended', 'cancelled', 'paused'].includes(statusLower)) {
@@ -663,10 +682,37 @@ export async function sendNegativeReviewAlert(params: NegativeReviewAlertParams)
     };
   }
 
+  // Server-verified mode for real submitted customer feedback (prevents open relay abuse)
+  if (params.businessId && params.feedbackId) {
+    try {
+      const response = await fetch('/api/send-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: 'negative_review_alert',
+          businessId: params.businessId,
+          feedbackId: params.feedbackId,
+        }),
+      });
+      const parsed = await safeParseJson<{ id?: string; error?: string }>(response);
+      if (!response.ok) {
+        return { success: false, error: parsed.data?.error || `HTTP ${response.status}` };
+      }
+      return { success: true, id: parsed.data?.id };
+    } catch (err: any) {
+      return { success: false, error: err?.message || 'Network error' };
+    }
+  }
+
   const origin = getAppOrigin();
   const feedbackDashboardUrl = `${origin}/dashboard/feedback`;
   const starIcons = '⭐'.repeat(Math.max(1, Math.min(5, params.rating)));
   const planLabel = formatEmailPlanLabel(params.plan);
+  const safeBizName = escapeEmailHtml(params.businessName || 'Your Business');
+  const safeComment = escapeEmailHtml(params.comment || 'No written message provided.');
+  const safeCustomerName = escapeEmailHtml(params.customerName || 'Anonymous Customer');
+  const safeCustomerEmail = escapeEmailHtml(params.customerEmail || 'Not provided');
+  const safeCustomerPhone = escapeEmailHtml(params.customerPhone || 'Not provided');
 
   const html = `
     <!DOCTYPE html>
@@ -705,7 +751,7 @@ export async function sendNegativeReviewAlert(params: NegativeReviewAlertParams)
           <div class="body">
             <span class="alert-badge">Private Feedback (${params.rating}★) • ${planLabel}</span>
             <div style="font-size: 16px; color: #334155; margin-bottom: 18px;">
-              A customer submitted a <strong>${params.rating}-Star</strong> private feedback note for <strong>${params.businessName}</strong>.
+              A customer submitted a <strong>${params.rating}-Star</strong> private feedback note for <strong>${safeBizName}</strong>.
             </div>
 
             <div class="rating-box">
@@ -715,22 +761,22 @@ export async function sendNegativeReviewAlert(params: NegativeReviewAlertParams)
 
             <div style="font-weight: 700; font-size: 14px; color: #0f172a; margin-bottom: 8px;">Customer's Private Feedback:</div>
             <div class="comment-box">
-              "${params.comment || 'No written message provided.'}"
+              "${safeComment}"
             </div>
 
             <div style="font-weight: 700; font-size: 14px; color: #0f172a; margin-bottom: 8px;">Customer Contact Information:</div>
             <div class="customer-details">
               <div class="detail-row">
                 <span class="detail-label">Name:</span>
-                <span class="detail-value">${params.customerName || 'Anonymous Customer'}</span>
+                <span class="detail-value">${safeCustomerName}</span>
               </div>
               <div class="detail-row">
                 <span class="detail-label">Email:</span>
-                <span class="detail-value">${params.customerEmail || 'Not provided'}</span>
+                <span class="detail-value">${safeCustomerEmail}</span>
               </div>
               <div class="detail-row">
                 <span class="detail-label">Phone:</span>
-                <span class="detail-value">${params.customerPhone || 'Not provided'}</span>
+                <span class="detail-value">${safeCustomerPhone}</span>
               </div>
             </div>
 

@@ -17,12 +17,8 @@ export const config = {
   },
 };
 
-const supabaseUrl =
-  process.env.VITE_SUPABASE_URL ||
-  process.env.SUPABASE_URL ||
-  'https://yrhyisgvjgvpogtawuze.supabase.co';
-const supabaseServiceKey =
-  process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
+const supabaseUrl = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim();
+const supabaseServiceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
 
 const PLAN_MAP: Record<string, string> = {
   plan_TZTMkUGhuBUCYl: 'starter',
@@ -417,14 +413,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(405).json({ error: 'Method Not Allowed' });
   }
 
-  const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET || process.env.RAZORPAY_KEY_SECRET || '';
-  if (!process.env.RAZORPAY_WEBHOOK_SECRET) {
-    console.warn('[Razorpay Webhook] RAZORPAY_WEBHOOK_SECRET is unset; falling back to RAZORPAY_KEY_SECRET.');
+  const webhookSecret = (process.env.RAZORPAY_WEBHOOK_SECRET || '').trim();
+  if (!webhookSecret) {
+    console.error('[Razorpay Webhook] Missing RAZORPAY_WEBHOOK_SECRET environment variable (refusing key reuse fallback).');
+    return res.status(500).json({ error: 'Webhook secret is not configured.' });
   }
 
-  if (!webhookSecret) {
-    console.error('[Razorpay Webhook] Missing RAZORPAY_WEBHOOK_SECRET environment variable.');
-    return res.status(500).json({ error: 'Webhook secret is not configured.' });
+  if (!supabaseUrl || !supabaseServiceKey) {
+    console.error('[Razorpay Webhook] Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY (refusing anon fallback).');
+    return res.status(500).json({ error: 'Server database configuration is incomplete.' });
   }
 
   const razorpaySignature = req.headers['x-razorpay-signature'] as string | undefined;
@@ -443,14 +440,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!verifyRazorpayWebhookSignature(rawPayload, razorpaySignature, webhookSecret)) {
     console.error('[Razorpay Webhook] Invalid or missing x-razorpay-signature header.');
     if (supabase) {
-      let parsedPreview: any = { raw_preview: rawPayload.slice(0, 500) };
-      try {
-        parsedPreview = JSON.parse(rawPayload || '{}');
-      } catch {}
       await persistWebhookLog({
         supabase,
-        eventType: parsedPreview?.event || 'signature_failed',
-        payload: parsedPreview,
+        eventType: 'signature_failed',
+        payload: {
+          body_bytes: rawPayload.length,
+          sha256: crypto.createHash('sha256').update(rawPayload).digest('hex').slice(0, 16),
+        },
         status: 'failed',
         errorMessage: 'Invalid or missing x-razorpay-signature header.',
       });

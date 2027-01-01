@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import crypto from 'node:crypto';
+import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
 const DEFAULT_PRIMARY_ORIGIN = (
   process.env.APP_URL || 'https://zellonai.online'
@@ -11,6 +12,10 @@ const STATIC_ALLOWED_ORIGINS = new Set<string>([
   DEFAULT_PRIMARY_ORIGIN,
 ]);
 
+if (process.env.VERCEL_URL) {
+  STATIC_ALLOWED_ORIGINS.add(`https://${process.env.VERCEL_URL.replace(/^https?:\/\//i, '').replace(/\/+$/, '')}`);
+}
+
 export function isAllowedBrowserOrigin(origin?: string | null): boolean {
   if (!origin) return true; // Same-origin requests or server-to-server calls may omit Origin
   const normalized = origin.trim().replace(/\/+$/, '');
@@ -18,8 +23,8 @@ export function isAllowedBrowserOrigin(origin?: string | null): boolean {
 
   if (STATIC_ALLOWED_ORIGINS.has(normalized)) return true;
 
-  // Allow Vercel preview deployments and local dev servers
-  if (/^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(normalized)) return true;
+  // Allow only ZellonAI Vercel preview deployments and local dev servers
+  if (/^https:\/\/(zellonai|grow-more)(-[a-z0-9-]+)?\.vercel\.app$/i.test(normalized)) return true;
   if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d{2,5})?$/i.test(normalized)) return true;
 
   return false;
@@ -87,13 +92,64 @@ export function isValidEmailAddress(email: unknown): email is string {
 const rateBuckets = new Map<string, number[]>();
 
 export function getClientIp(req: VercelRequest): string {
+  // Prefer Vercel-set non-spoofable header before generic x-forwarded-for
+  const vercelIp = req.headers?.['x-vercel-forwarded-for'];
+  const vercelRaw = Array.isArray(vercelIp) ? vercelIp[0] : vercelIp;
+  if (typeof vercelRaw === 'string' && vercelRaw.trim()) {
+    return vercelRaw.split(',')[0].trim();
+  }
+  const realIp = req.headers?.['x-real-ip'];
+  const realRaw = Array.isArray(realIp) ? realIp[0] : realIp;
+  if (typeof realRaw === 'string' && realRaw.trim()) {
+    return realRaw.trim();
+  }
   const xff = req.headers?.['x-forwarded-for'];
   const raw = Array.isArray(xff) ? xff[0] : xff;
   if (typeof raw === 'string' && raw.trim()) {
-    return raw.split(',')[0].trim();
+    const parts = raw.split(',').map((s) => s.trim()).filter(Boolean);
+    return parts[parts.length - 1] || 'unknown';
   }
-  const realIp = req.headers?.['x-real-ip'];
-  return (Array.isArray(realIp) ? realIp[0] : realIp) || 'unknown';
+  return 'unknown';
+}
+
+export function getServerSupabaseConfig(): {
+  url: string;
+  anonKey: string;
+  serviceKey: string;
+} {
+  return {
+    url: (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim(),
+    anonKey: (process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '').trim(),
+    serviceKey: (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim(),
+  };
+}
+
+export async function verifySupabaseBearerUser(req: VercelRequest): Promise<{
+  userId: string;
+  email: string;
+  accessToken: string;
+  serviceClient: SupabaseClient | null;
+} | null> {
+  const authHeader = req.headers?.authorization || '';
+  const accessToken =
+    typeof authHeader === 'string' && authHeader.startsWith('Bearer ')
+      ? authHeader.slice(7).trim()
+      : '';
+  if (!accessToken) return null;
+
+  const { url, anonKey, serviceKey } = getServerSupabaseConfig();
+  if (!url || !anonKey) return null;
+
+  const authClient = createClient(url, anonKey);
+  const { data, error } = await authClient.auth.getUser(accessToken);
+  if (error || !data?.user) return null;
+
+  return {
+    userId: data.user.id,
+    email: (data.user.email || '').trim().toLowerCase(),
+    accessToken,
+    serviceClient: serviceKey ? createClient(url, serviceKey) : null,
+  };
 }
 
 /**
@@ -125,4 +181,77 @@ export function checkSlidingWindowRateLimit(
   }
 
   return { allowed: true, retryAfterSec: 0 };
+}
+
+/**
+ * Distributed rate limiter using Upstash Redis REST API when configured
+ * (UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN), with graceful
+ * fallback to the in-memory sliding-window limiter.
+ */
+export async function checkDistributedRateLimit(
+  key: string,
+  maxRequests: number,
+  windowMs: number
+): Promise<{ allowed: boolean; retryAfterSec: number }> {
+  const redisUrl = (process.env.UPSTASH_REDIS_REST_URL || '').trim().replace(/\/+$/, '');
+  const redisToken = (process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
+  const windowSec = Math.max(1, Math.ceil(windowMs / 1000));
+
+  if (redisUrl && redisToken) {
+    try {
+      const bucketKey = `rl:${key}`;
+      const res = await fetchWithTimeout(
+        `${redisUrl}/pipeline`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${redisToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify([
+            ['INCR', bucketKey],
+            ['EXPIRE', bucketKey, windowSec, 'NX'],
+            ['TTL', bucketKey],
+          ]),
+        },
+        3000
+      );
+      if (res.ok) {
+        const data = await res.json().catch(() => null);
+        if (Array.isArray(data)) {
+          const count = Number(data[0]?.result || 0);
+          const ttl = Math.max(1, Number(data[2]?.result || windowSec));
+          if (count > maxRequests) {
+            return { allowed: false, retryAfterSec: ttl };
+          }
+          return { allowed: true, retryAfterSec: 0 };
+        }
+      }
+    } catch {
+      // Fail open to in-memory limiter if Upstash is temporarily unreachable
+    }
+  }
+
+  return checkSlidingWindowRateLimit(key, maxRequests, windowMs);
+}
+
+/**
+ * Wrapper around fetch() that enforces an explicit timeout so slow external APIs
+ * (Razorpay, Resend, Upstash) cannot stall serverless functions indefinitely.
+ */
+export async function fetchWithTimeout(
+  url: string,
+  init: RequestInit = {},
+  timeoutMs = 8000
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, {
+      ...init,
+      signal: init.signal ?? controller.signal,
+    });
+  } finally {
+    clearTimeout(timer);
+  }
 }

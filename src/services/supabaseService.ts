@@ -1,5 +1,6 @@
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
-import { Business, FeedbackItem, FeedbackSubmissionInput, PlatformSettings } from '../types';
+import { Business, FeedbackItem, FeedbackSubmissionInput, PlatformSettings, SocialLinksConfig, SocialPlatform } from '../types';
+import { sanitizeSocialLinks } from '../lib/socialLinks';
 import { getCapturedReferral } from '../lib/referralTracker';
 import { recordPartnerReferralOnSignup } from './partnerService';
 import { toAppError } from '../lib/apiError';
@@ -43,6 +44,7 @@ export function mapSupabaseBusiness(row: any): Business {
     customHeadline: row.custom_headline || '',
     customSubheadline: row.custom_subheadline || '',
     thresholdRatingForGoogle: row.threshold_rating_for_google ?? 5,
+    socialLinks: row.social_links ? sanitizeSocialLinks(row.social_links) : undefined,
     isActive: row.is_active ?? true,
     plan: (() => {
       if (row.plan === 'premium_499') {
@@ -78,12 +80,29 @@ export function mapSupabaseFeedback(row: any): FeedbackItem {
 }
 
 // 1. Fetch Business by Slug (Public Review Page /r/:slug)
+// Prefers public-safe RPC get_public_business_by_slug (strips owner email/phone/billing PII)
 export async function getBusinessBySlugFromSupabase(slug: string): Promise<Business | null> {
   if (!isSupabaseConfigured) return null;
+  const cleanSlug = slug.trim();
+
+  try {
+    const { data: rpcRows, error: rpcErr } = await supabase.rpc('get_public_business_by_slug', {
+      p_slug: cleanSlug,
+    });
+    if (!rpcErr && Array.isArray(rpcRows) && rpcRows.length > 0) {
+      return mapSupabaseBusiness(rpcRows[0]);
+    }
+    if (!rpcErr && Array.isArray(rpcRows) && rpcRows.length === 0) {
+      return null;
+    }
+  } catch {
+    // Fallback to table select if Migration 009 RPC has not been applied yet
+  }
+
   const { data, error } = await supabase
     .from('businesses')
     .select('*')
-    .eq('slug', slug.trim())
+    .eq('slug', cleanSlug)
     .maybeSingle();
 
   if (error || !data) {
@@ -201,18 +220,36 @@ export async function updateBusinessInSupabase(businessId: string, updates: Part
   if (updates.customHeadline !== undefined) payload.custom_headline = updates.customHeadline;
   if (updates.customSubheadline !== undefined) payload.custom_subheadline = updates.customSubheadline;
   if (updates.thresholdRatingForGoogle !== undefined) payload.threshold_rating_for_google = updates.thresholdRatingForGoogle;
+  if (updates.socialLinks !== undefined) payload.social_links = sanitizeSocialLinks(updates.socialLinks);
   if (updates.plan !== undefined) payload.plan = updates.plan;
   if (updates.status !== undefined) payload.status = updates.status;
   if (updates.subscriptionId !== undefined) payload.subscription_id = updates.subscriptionId;
 
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from('businesses')
     .update(payload)
     .eq('id', businessId)
     .select()
     .single();
 
-  if (error) throw toAppError(error, 'Unable to create business profile right now. Please try again.');
+  // Backward-compatibility guard if businesses.social_links column hasn't been migrated yet
+  if (error && payload.social_links !== undefined && (error.code === '42703' || error.message?.includes('social_links'))) {
+    const { social_links: _omitted, ...fallbackPayload } = payload;
+    const retry = await supabase
+      .from('businesses')
+      .update(fallbackPayload)
+      .eq('id', businessId)
+      .select()
+      .single();
+    data = retry.data;
+    error = retry.error;
+    if (!error && data) {
+      const mapped = mapSupabaseBusiness(data);
+      return { ...mapped, socialLinks: sanitizeSocialLinks(updates.socialLinks as SocialLinksConfig) };
+    }
+  }
+
+  if (error) throw toAppError(error, 'Unable to update business profile right now. Please try again.');
   return mapSupabaseBusiness(data);
 }
 
@@ -295,6 +332,24 @@ export async function recordGoogleClickInSupabase(businessId: string, feedbackId
   }
 }
 
+// 6B. Record Social Quick Link Click (fire-and-forget, never throws)
+export async function recordSocialClickInSupabase(
+  businessId: string,
+  platform: SocialPlatform,
+  source = 'public_review_page'
+): Promise<void> {
+  if (!isSupabaseConfigured || !businessId?.trim()) return;
+  try {
+    await supabase.from('social_link_clicks').insert([{
+      business_id: businessId,
+      platform,
+      source,
+    }]);
+  } catch {
+    // Non-blocking analytics — never interrupt customer navigation
+  }
+}
+
 // 7. Fetch Feedback list for business
 export async function getFeedbackByBusinessFromSupabase(businessId: string): Promise<FeedbackItem[]> {
   const { data, error } = await supabase
@@ -337,16 +392,12 @@ export async function upsertProfileInSupabase(
   role?: string
 ): Promise<void> {
   if (!isSupabaseConfigured) return;
-  const adminEmailsStr = import.meta.env.VITE_ADMIN_EMAILS || 'admin@zellonai.online,ssdd747346@gmail.com';
-  const adminEmails = adminEmailsStr.split(',').map((e: string) => e.trim().toLowerCase());
-  const resolvedRole = role || (adminEmails.includes(email.toLowerCase()) ? 'admin' : 'business_owner');
-
   const { error } = await supabase.from('profiles').upsert(
     {
       id: userId,
       email: email.trim(),
       display_name: displayName || email.split('@')[0],
-      role: resolvedRole,
+      role: 'business_owner',
       updated_at: new Date().toISOString(),
     },
     { onConflict: 'id' }

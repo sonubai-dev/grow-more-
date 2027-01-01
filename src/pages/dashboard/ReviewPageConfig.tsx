@@ -6,24 +6,29 @@ import {
   Copy,
   Check,
   Save,
-  Sparkles,
   Smartphone,
-  Eye,
   Sliders,
-  MapPin,
-  MessageSquare,
-  QrCode
+  QrCode,
+  Share2,
 } from 'lucide-react';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { StarRating } from '../../components/ui/StarRating';
 import { QrStandModal } from '../../components/dashboard/QrStandModal';
+import { SocialQuickLinksBar } from '../../components/public/SocialQuickLinksBar';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { GooglePlaceAutocompleteMap, PlaceSelectionResult } from '../../components/maps/GooglePlaceAutocompleteMap';
 import { GooglePlaceReviewsMap } from '../../components/maps/GooglePlaceReviewsMap';
 import { toAppError } from '../../lib/apiError';
+import {
+  DEFAULT_SOCIAL_SECTION_TITLE,
+  DEFAULT_WHATSAPP_PREFILL,
+  SocialLinksConfig,
+  sanitizeSocialLinks,
+  validateSocialLinksInput,
+} from '../../lib/socialLinks';
 
 export const ReviewPageConfig: React.FC = () => {
   const { currentBusiness, updateCurrentBusiness, updateBusiness } = useAuth();
@@ -45,6 +50,18 @@ export const ReviewPageConfig: React.FC = () => {
       'https://search.google.com/local/writereview?placeid=ChIJN1t_tDeuEmsRUsoyG83frY4'
   );
   const [headerColor, setHeaderColor] = useState(currentBusiness?.headerColor || '#0284c7');
+  const [socialLinks, setSocialLinks] = useState<SocialLinksConfig>(() => ({
+    instagram_url: currentBusiness?.socialLinks?.instagram_url || '',
+    facebook_url: currentBusiness?.socialLinks?.facebook_url || '',
+    whatsapp_number: currentBusiness?.socialLinks?.whatsapp_number || '',
+    whatsapp_prefill: currentBusiness?.socialLinks?.whatsapp_prefill || '',
+    website_url: currentBusiness?.socialLinks?.website_url || '',
+    youtube_url: currentBusiness?.socialLinks?.youtube_url || '',
+    x_url: currentBusiness?.socialLinks?.x_url || '',
+    show_social_below_feedback: currentBusiness?.socialLinks?.show_social_below_feedback !== false,
+    social_section_title: currentBusiness?.socialLinks?.social_section_title || DEFAULT_SOCIAL_SECTION_TITLE,
+  }));
+  const [socialErrors, setSocialErrors] = useState<Partial<Record<keyof SocialLinksConfig, string>>>({});
   const [copied, setCopied] = useState(false);
   const [previewRating, setPreviewRating] = useState<number>(5);
   const [previewMode, setPreviewMode] = useState<'funnel' | 'google_reviews'>('funnel');
@@ -54,8 +71,31 @@ export const ReviewPageConfig: React.FC = () => {
   const slug = currentBusiness?.slug || 'solita-solutions';
   const publicUrl = `${window.location.origin}/r/${slug}`;
 
+  const updateSocialField = <K extends keyof SocialLinksConfig>(
+    key: K,
+    value: SocialLinksConfig[K]
+  ) => {
+    setSocialLinks((prev) => ({ ...prev, [key]: value }));
+    if (socialErrors[key]) {
+      setSocialErrors((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+    }
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    const validationErrors = validateSocialLinksInput(socialLinks);
+    if (Object.keys(validationErrors).length > 0) {
+      setSocialErrors(validationErrors);
+      addToast('error', 'Please fix the highlighted social or WhatsApp fields before saving.', 'Invalid Social Links');
+      return;
+    }
+
+    const cleanSocialLinks = sanitizeSocialLinks(socialLinks);
+    setSocialErrors({});
     setIsSaving(true);
     try {
       if (currentBusiness && updateBusiness) {
@@ -66,6 +106,7 @@ export const ReviewPageConfig: React.FC = () => {
           googlePlaceId,
           googleReviewUrl,
           headerColor,
+          socialLinks: cleanSocialLinks,
         });
       } else {
         updateCurrentBusiness({
@@ -75,9 +116,10 @@ export const ReviewPageConfig: React.FC = () => {
           googlePlaceId,
           googleReviewUrl,
           headerColor,
+          socialLinks: cleanSocialLinks,
         });
       }
-      addToast('success', 'Public review page customization saved to Cloud Firestore!', 'Settings Saved');
+      addToast('success', 'Public review page & social links saved!', 'Settings Saved');
     } catch (err: unknown) {
       console.warn('Error saving review page config:', err);
       const appErr = toAppError(err, 'Failed to save review settings.');
@@ -255,9 +297,127 @@ export const ReviewPageConfig: React.FC = () => {
                 </div>
               </div>
 
+              {/* Social & WhatsApp Quick Links Below Feedback */}
+              <div>
+                <div className="flex items-center justify-between gap-3 mb-4 pb-2 border-b border-slate-100">
+                  <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <Share2 className="w-4 h-4 text-emerald-600" /> Social Links Below Feedback
+                  </h3>
+                  <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+                    <input
+                      id="social-show-toggle"
+                      type="checkbox"
+                      checked={socialLinks.show_social_below_feedback !== false}
+                      onChange={(e) => updateSocialField('show_social_below_feedback', e.target.checked)}
+                      className="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                    />
+                    <span>{socialLinks.show_social_below_feedback !== false ? 'Visible' : 'Hidden'}</span>
+                  </label>
+                </div>
+
+                <div className="space-y-4">
+                  <p className="text-xs text-slate-500 leading-relaxed">
+                    Add your WhatsApp chat and social handles directly below the Google-safe feedback form. Empty fields are automatically hidden on your QR scan page.
+                  </p>
+
+                  <Input
+                    id="social-section-title"
+                    label="Section Title (Optional)"
+                    value={socialLinks.social_section_title || ''}
+                    onChange={(e) => updateSocialField('social_section_title', e.target.value)}
+                    placeholder={DEFAULT_SOCIAL_SECTION_TITLE}
+                    maxLength={60}
+                  />
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <Input
+                      id="social-whatsapp-number"
+                      label="WhatsApp Number"
+                      value={socialLinks.whatsapp_number || ''}
+                      onChange={(e) => updateSocialField('whatsapp_number', e.target.value)}
+                      placeholder="e.g. 919341718066"
+                      helperText="Digits with country code (10-digit Indian numbers auto-prefix 91)"
+                      error={socialErrors.whatsapp_number}
+                    />
+                    <Input
+                      id="social-whatsapp-prefill"
+                      label="WhatsApp Pre-filled Message"
+                      value={socialLinks.whatsapp_prefill || ''}
+                      onChange={(e) => updateSocialField('whatsapp_prefill', e.target.value)}
+                      placeholder={DEFAULT_WHATSAPP_PREFILL}
+                      maxLength={300}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <Input
+                      id="social-instagram-url"
+                      label="Instagram URL"
+                      type="url"
+                      value={socialLinks.instagram_url || ''}
+                      onChange={(e) => updateSocialField('instagram_url', e.target.value)}
+                      placeholder="https://instagram.com/yourshop"
+                      helperText="Must start with https://"
+                      error={socialErrors.instagram_url}
+                    />
+                    <Input
+                      id="social-facebook-url"
+                      label="Facebook URL"
+                      type="url"
+                      value={socialLinks.facebook_url || ''}
+                      onChange={(e) => updateSocialField('facebook_url', e.target.value)}
+                      placeholder="https://facebook.com/yourshop"
+                      helperText="Must start with https://"
+                      error={socialErrors.facebook_url}
+                    />
+                  </div>
+
+                  <div className="pt-2 border-t border-slate-100 space-y-3">
+                    <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                      Optional Secondary Links
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <Input
+                        id="social-website-url"
+                        label="Website URL"
+                        type="url"
+                        value={socialLinks.website_url || ''}
+                        onChange={(e) => updateSocialField('website_url', e.target.value)}
+                        placeholder="https://yourshop.in"
+                        error={socialErrors.website_url}
+                      />
+                      <Input
+                        id="social-youtube-url"
+                        label="YouTube URL"
+                        type="url"
+                        value={socialLinks.youtube_url || ''}
+                        onChange={(e) => updateSocialField('youtube_url', e.target.value)}
+                        placeholder="https://youtube.com/@yourshop"
+                        error={socialErrors.youtube_url}
+                      />
+                      <Input
+                        id="social-x-url"
+                        label="X (Twitter) URL"
+                        type="url"
+                        value={socialLinks.x_url || ''}
+                        onChange={(e) => updateSocialField('x_url', e.target.value)}
+                        placeholder="https://x.com/yourshop"
+                        error={socialErrors.x_url}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
               <div className="pt-4 border-t border-slate-100 flex justify-end">
-                <Button type="submit" variant="primary" size="md" leftIcon={<Save className="w-4 h-4" />}>
-                  Save Review Page Settings
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="md"
+                  disabled={isSaving}
+                  leftIcon={<Save className="w-4 h-4" />}
+                >
+                  {isSaving ? 'Saving...' : 'Save Review Page Settings'}
                 </Button>
               </div>
             </Card>
@@ -330,18 +490,31 @@ export const ReviewPageConfig: React.FC = () => {
 
                   <div className="p-3 rounded-xl bg-slate-100 border border-slate-200 text-center space-y-2 animate-in fade-in">
                     <p className="text-[11px] font-bold text-slate-900">
-                      {previewRating}-Star Selection — Same Two Choices
+                      {previewRating >= 4 ? 'Thank you!' : "Sorry your experience wasn't great."}
                     </p>
                     <p className="text-[10px] text-slate-600">
-                      Every customer gets the same question and the same two choices: post on Google or send private feedback.
+                      {previewRating >= 4
+                        ? 'Share your honest experience on Google.'
+                        : 'Tell the owner privately or review on Google.'}
                     </p>
-                    <div className="py-1.5 px-3 bg-slate-900 text-white rounded-lg text-[10px] font-bold">
-                      Post my review on Google
-                    </div>
-                    <div className="py-1.5 px-3 bg-white border border-slate-300 text-slate-800 rounded-lg text-[10px] font-bold">
-                      Send private feedback to {name || 'Business'}
-                    </div>
+                    {previewRating >= 4 ? (
+                      <div className="py-1.5 px-3 bg-slate-900 text-white rounded-lg text-[10px] font-bold">
+                        Review on Google
+                      </div>
+                    ) : (
+                      <>
+                        <div className="py-1.5 px-3 bg-indigo-600 text-white rounded-lg text-[10px] font-bold">
+                          Tell the Owner
+                        </div>
+                        <div className="text-[10px] text-slate-500 font-medium">
+                          Review on Google
+                        </div>
+                      </>
+                    )}
                   </div>
+
+                  {/* Live Preview: Social & WhatsApp Quick Links directly below feedback form */}
+                  <SocialQuickLinksBar socialLinks={socialLinks} compact />
                 </div>
 
                 <div className="text-center text-[10px] text-slate-400 mt-4">

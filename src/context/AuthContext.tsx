@@ -188,12 +188,12 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         if (session?.user) {
           const email = session.user.email || '';
           const displayName = session.user.user_metadata?.full_name || session.user.user_metadata?.name || email.split('@')[0];
-          const adminEmailsStr = import.meta.env.VITE_ADMIN_EMAILS || 'admin@zellonai.online,ssdd747346@gmail.com';
-          const adminEmails = adminEmailsStr.split(',').map((e: string) => e.trim().toLowerCase());
+          const adminEmailsStr = import.meta.env.VITE_ADMIN_EMAILS || '';
+          const adminEmails = adminEmailsStr.split(',').map((e: string) => e.trim().toLowerCase()).filter(Boolean);
           const isAdmin = adminEmails.includes(email.toLowerCase());
 
-          // Ensure profile exists in profiles table
-          upsertProfileInSupabase(session.user.id, email, displayName, isAdmin ? 'admin' : 'business_owner').catch(console.warn);
+          // Ensure profile exists (never request admin role from client)
+          upsertProfileInSupabase(session.user.id, email, displayName, 'business_owner').catch(console.warn);
 
           const appUser: User = {
             id: session.user.id,
@@ -216,12 +216,12 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         if (session?.user) {
           const email = session.user.email || '';
           const displayName = session.user.user_metadata?.full_name || session.user.user_metadata?.name || email.split('@')[0];
-          const adminEmailsStr = import.meta.env.VITE_ADMIN_EMAILS || 'admin@zellonai.online,ssdd747346@gmail.com';
-          const adminEmails = adminEmailsStr.split(',').map((e: string) => e.trim().toLowerCase());
+          const adminEmailsStr = import.meta.env.VITE_ADMIN_EMAILS || '';
+          const adminEmails = adminEmailsStr.split(',').map((e: string) => e.trim().toLowerCase()).filter(Boolean);
           const isAdmin = adminEmails.includes(email.toLowerCase());
 
-          // Ensure profile exists in profiles table
-          upsertProfileInSupabase(session.user.id, email, displayName, isAdmin ? 'admin' : 'business_owner').catch(console.warn);
+          // Ensure profile exists (never request admin role from client)
+          upsertProfileInSupabase(session.user.id, email, displayName, 'business_owner').catch(console.warn);
 
           const appUser: User = {
             id: session.user.id,
@@ -367,12 +367,12 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       throw new Error('Authentication failed: Missing UID.');
     }
     
-    const adminEmailsStr = import.meta.env.VITE_ADMIN_EMAILS || 'admin@zellonai.online,ssdd747346@gmail.com';
-    const adminEmails = adminEmailsStr.split(',').map((e: string) => e.trim().toLowerCase());
+    const adminEmailsStr = import.meta.env.VITE_ADMIN_EMAILS || '';
+    const adminEmails = adminEmailsStr.split(',').map((e: string) => e.trim().toLowerCase()).filter(Boolean);
     const isVerifiedAdmin = adminEmails.includes((loggedInUser?.email || email).toLowerCase()) || (isFirebaseConfigured ? await verifyUserAdminRole(uid) : false);
 
     if (isSupabaseConfigured) {
-      await upsertProfileInSupabase(uid, loggedInUser?.email || email, displayName, isVerifiedAdmin ? 'admin' : 'business_owner');
+      await upsertProfileInSupabase(uid, loggedInUser?.email || email, displayName, 'business_owner');
     }
 
     const appUser: User = {
@@ -402,12 +402,12 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
     const email = gUser.email || '';
     const name = gUser.displayName || email.split('@')[0] || 'Google User';
-    const adminEmailsStr = import.meta.env.VITE_ADMIN_EMAILS || 'admin@zellonai.online,ssdd747346@gmail.com';
-    const adminEmails = adminEmailsStr.split(',').map((e: string) => e.trim().toLowerCase());
+    const adminEmailsStr = import.meta.env.VITE_ADMIN_EMAILS || '';
+    const adminEmails = adminEmailsStr.split(',').map((e: string) => e.trim().toLowerCase()).filter(Boolean);
     const isVerifiedAdmin = adminEmails.includes(email.toLowerCase()) || (isFirebaseConfigured ? await verifyUserAdminRole(gUser.uid) : false);
 
     if (isSupabaseConfigured) {
-      await upsertProfileInSupabase(gUser.uid, email, name, isVerifiedAdmin ? 'admin' : 'business_owner');
+      await upsertProfileInSupabase(gUser.uid, email, name, 'business_owner');
     }
 
     const appUser: User = {

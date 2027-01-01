@@ -2,15 +2,17 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { applyRestrictedCors } from './security.js';
 
-export const SUPABASE_URL =
-  process.env.VITE_SUPABASE_URL ||
+export const SUPABASE_URL = (
   process.env.SUPABASE_URL ||
-  'https://yrhyisgvjgvpogtawuze.supabase.co';
+  process.env.VITE_SUPABASE_URL ||
+  ''
+).trim();
 
-export const SUPABASE_ANON_KEY =
-  process.env.VITE_SUPABASE_ANON_KEY ||
+export const SUPABASE_ANON_KEY = (
   process.env.SUPABASE_ANON_KEY ||
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlyaHlpc2d2amd2cG9ndGF3dXplIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NDkzNjUsImV4cCI6MjExMDEyNTM2NX0.IzfqGOmDAkD6LjErqdaZCVrcCRBAg4ujOjGrcmt7S7g';
+  process.env.VITE_SUPABASE_ANON_KEY ||
+  ''
+).trim();
 
 export interface VerifiedAdminContext {
   userId: string;
@@ -39,7 +41,8 @@ export function setAdminCorsHeaders(
 }
 
 export function getAllowedAdminEmailsFromEnv(env: Record<string, string | undefined> = process.env): string[] {
-  const raw = [env.ADMIN_EMAIL, env.ADMIN_EMAILS, env.VITE_ADMIN_EMAILS]
+  // Never trust VITE_* client-bundled env vars for server-side admin authorization
+  const raw = [env.ADMIN_EMAIL, env.ADMIN_EMAILS]
     .filter(Boolean)
     .join(',');
   return Array.from(
@@ -92,10 +95,10 @@ export async function requireSuperAdmin(
   res: VercelResponse
 ): Promise<VerifiedAdminContext | null> {
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
-  if (!serviceKey) {
-    console.error('[AdminAuth] SUPABASE_SERVICE_ROLE_KEY is missing in server environment.');
+  if (!serviceKey || !SUPABASE_URL || !SUPABASE_ANON_KEY) {
+    console.error('[AdminAuth] Missing Supabase server environment variables.');
     res.status(500).json({
-      error: 'Server configuration error: SUPABASE_SERVICE_ROLE_KEY is required for Super Admin APIs.',
+      error: 'Server configuration error: Supabase server credentials are required for Super Admin APIs.',
     });
     return null;
   }

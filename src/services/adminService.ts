@@ -67,14 +67,14 @@ export function saveLocalAllBusinesses(businesses: Business[]) {
 export async function verifyUserAdminRole(userId: string, userEmail?: string): Promise<boolean> {
   if (!userId) return false;
 
-  const adminEmailsStr = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_ADMIN_EMAILS) || 'admin@zellonai.online,ssdd747346@gmail.com';
-  const adminEmails = adminEmailsStr.split(',').map((e: string) => e.trim().toLowerCase());
+  const adminEmailsStr = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_ADMIN_EMAILS) || '';
+  const adminEmails = adminEmailsStr.split(',').map((e: string) => e.trim().toLowerCase()).filter(Boolean);
 
   if (userEmail && adminEmails.includes(userEmail.toLowerCase())) {
     return true;
   }
 
-  // 1. Check Supabase session & Profiles table
+  // 1. Check Supabase session & Profiles table (UI hint only; real enforcement is server-side)
   if (isSupabaseConfigured) {
     try {
       const { data: { session } } = await supabase.auth.getSession();
@@ -82,15 +82,12 @@ export async function verifyUserAdminRole(userId: string, userEmail?: string): P
       if (currentEmail && adminEmails.includes(currentEmail)) {
         return true;
       }
-      if (session?.user?.id === userId && currentEmail && adminEmails.includes(currentEmail)) {
-        return true;
-      }
       const { data: profile } = await supabase
         .from('profiles')
-        .select('role')
+        .select('role, is_admin')
         .eq('id', userId)
         .maybeSingle();
-      if (profile?.role === 'admin') {
+      if (profile?.is_admin === true || profile?.role === 'admin') {
         return true;
       }
     } catch (e) {
@@ -98,20 +95,7 @@ export async function verifyUserAdminRole(userId: string, userEmail?: string): P
     }
   }
 
-  // 2. Fast check for bootstrap admin email via localStorage (in browser)
-  if (typeof window !== 'undefined') {
-    try {
-      const stored = localStorage.getItem('zellonai_user');
-      if (stored) {
-        const u = JSON.parse(stored);
-        if (u.email && adminEmails.includes(u.email.toLowerCase())) {
-          return true;
-        }
-      }
-    } catch {}
-  }
-
-  // 3. Fast check for bootstrap admin email via environment variables
+  // 2. Fast check for bootstrap admin email via Firebase Auth env variable (never trust localStorage)
   const currentEmail = auth?.currentUser?.email?.toLowerCase();
   
   if (currentEmail) {

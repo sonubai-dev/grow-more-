@@ -1,8 +1,10 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import {
   applyRestrictedCors,
-  checkSlidingWindowRateLimit,
+  checkDistributedRateLimit,
+  fetchWithTimeout,
   getClientIp,
+  verifySupabaseBearerUser,
 } from '../../lib/server/security.js';
 
 const RAZORPAY_PLANS: Record<string, string> = {
@@ -21,7 +23,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(405).json({ error: 'Method Not Allowed' });
   }
 
-  const rl = checkSlidingWindowRateLimit(`rzp_sub:${getClientIp(req)}`, 10, 60_000);
+  const rl = await checkDistributedRateLimit(`rzp_sub:${getClientIp(req)}`, 10, 60_000);
   if (!rl.allowed) {
     res.setHeader('Retry-After', String(rl.retryAfterSec));
     return res.status(429).json({ error: 'Too many subscription attempts. Please wait a moment.' });
@@ -30,8 +32,24 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const keyId = process.env.RAZORPAY_KEY_ID || process.env.VITE_RAZORPAY_KEY_ID || '';
   const keySecret = process.env.RAZORPAY_KEY_SECRET || '';
 
+  const caller = await verifySupabaseBearerUser(req);
+  if (!caller) {
+    return res.status(401).json({ error: 'Unauthorized: Valid session token required.' });
+  }
+
   const { plan = 'starter', businessId } = req.body || {};
   const normalizedPlan = String(plan || 'starter').trim().toLowerCase();
+
+  if (typeof businessId === 'string' && businessId.trim() && caller.serviceClient) {
+    const { data: biz } = await caller.serviceClient
+      .from('businesses')
+      .select('owner_id')
+      .eq('id', businessId.trim())
+      .maybeSingle();
+    if (!biz || biz.owner_id !== caller.userId) {
+      return res.status(403).json({ error: 'Forbidden: Business does not belong to your account.' });
+    }
+  }
 
   if (!keyId || !keySecret) {
     return res.status(400).json({
@@ -48,7 +66,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const startAt = Math.floor(Date.now() / 1000) + trialDays * 24 * 60 * 60;
     const authString = Buffer.from(`${keyId}:${keySecret}`).toString('base64');
 
-    const response = await fetch('https://api.razorpay.com/v1/subscriptions', {
+    const response = await fetchWithTimeout('https://api.razorpay.com/v1/subscriptions', {
       method: 'POST',
       headers: {
         Authorization: `Basic ${authString}`,
@@ -72,8 +90,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (!response.ok) {
       console.error('[Razorpay Subscription Error]:', data);
-      return res.status(response.status).json({
-        error: data?.error?.description || 'Subscription creation failed.',
+      return res.status(502).json({
+        error: 'Unable to create subscription right now.',
       });
     }
 
@@ -82,7 +100,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       keyId,
     });
   } catch (err: any) {
-    console.error('Error creating Razorpay subscription:', err);
-    return res.status(500).json({ error: err.message || 'Internal Server Error' });
+    console.error('Error creating Razorpay subscription:', err?.message || err);
+    return res.status(500).json({ error: 'Internal Server Error' });
   }
 }

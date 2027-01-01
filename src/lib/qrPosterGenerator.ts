@@ -480,32 +480,27 @@ export async function printPoster(options: PosterRenderOptions): Promise<void> {
     return;
   }
 
-  const safeTitle = escapeHtml(options.businessName || 'ZellonAI');
-  printWin.document.write(`
-    <!DOCTYPE html>
-    <html>
-      <head>
-        <title>${safeTitle} — QR Poster (${size.toUpperCase()})</title>
-        <style>
-          @page { size: ${spec.size} portrait; margin: 0; }
-          * { box-sizing: border-box; margin: 0; padding: 0; }
-          html, body { width: 100%; height: 100%; background: #ffffff; display: flex; align-items: center; justify-content: center; }
-          img { width: ${spec.widthMm}mm; height: ${spec.heightMm}mm; max-width: 100vw; max-height: 100vh; object-fit: contain; display: block; }
-        </style>
-      </head>
-      <body>
-        <img id="poster-img" src="${dataUrl}" alt="Printable Review QR Poster" />
-        <script>
-          const img = document.getElementById('poster-img');
-          const triggerPrint = () => {
-            window.focus();
-            window.print();
-          };
-          if (img.complete) setTimeout(triggerPrint, 100);
-          else img.onload = () => setTimeout(triggerPrint, 100);
-        </script>
-      </body>
-    </html>
-  `);
-  printWin.document.close();
+  const safeTitle = `${options.businessName || 'ZellonAI'} — QR Poster (${size.toUpperCase()})`;
+  const doc = printWin.document;
+  doc.title = safeTitle;
+
+  // Build safe print DOM without document.write or inline scripts (CSP-friendly)
+  doc.head.innerHTML = '';
+  const style = doc.createElement('style');
+  style.textContent = `@page { size: ${spec.size} portrait; margin: 0; } * { box-sizing: border-box; margin: 0; padding: 0; } html, body { width: 100%; height: 100%; background: #ffffff; display: flex; align-items: center; justify-content: center; } img { width: ${spec.widthMm}mm; height: ${spec.heightMm}mm; max-width: 100vw; max-height: 100vh; object-fit: contain; display: block; }`;
+  doc.head.appendChild(style);
+
+  doc.body.innerHTML = '';
+  const img = doc.createElement('img');
+  img.alt = 'Printable Review QR Poster';
+  const triggerPrint = () => {
+    printWin.focus();
+    printWin.print();
+  };
+  img.addEventListener('load', () => setTimeout(triggerPrint, 100), { once: true });
+  img.src = dataUrl;
+  doc.body.appendChild(img);
+  if (img.complete) {
+    setTimeout(triggerPrint, 100);
+  }
 }

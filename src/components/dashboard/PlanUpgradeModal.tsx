@@ -29,7 +29,7 @@ export const PlanUpgradeModal: React.FC<PlanUpgradeModalProps> = ({
   currentBusiness,
   onPlanUpdated,
 }) => {
-  const { user, updateBusiness, updateCurrentBusiness } = useAuth();
+  const { user, refreshBusiness, updateCurrentBusiness } = useAuth();
   const { addToast } = useToast();
 
   const [processing, setProcessing] = useState(false);
@@ -58,17 +58,15 @@ export const PlanUpgradeModal: React.FC<PlanUpgradeModalProps> = ({
         setProcessing(false);
         try {
           if (currentBusiness?.id) {
-            await updateBusiness({
-              id: currentBusiness.id,
-              plan,
-              status: 'active',
-              subscriptionId,
-            });
-            updateCurrentBusiness({
-              plan,
-              status: 'active',
-              subscriptionId,
-            });
+            // Pull authoritative server-updated plan/status rather than mutating billing fields client-side
+            const refreshed = await refreshBusiness();
+            if (!refreshed) {
+              updateCurrentBusiness({
+                plan,
+                status: 'active',
+                subscriptionId,
+              });
+            }
           }
 
           if (onPlanUpdated) {

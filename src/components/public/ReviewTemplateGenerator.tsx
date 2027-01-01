@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Check, ExternalLink, Loader2, RefreshCw } from 'lucide-react';
+import { Check, ExternalLink, Loader2, RefreshCw, X } from 'lucide-react';
 import { getBaseTemplates, TemplateOption, BusinessData } from '../../lib/templateEngine';
 
 interface ReviewTemplateGeneratorProps {
@@ -16,21 +16,25 @@ export const ReviewTemplateGenerator: React.FC<ReviewTemplateGeneratorProps> = (
   const [templates, setTemplates] = useState<TemplateOption[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [showPopup, setShowPopup] = useState(false);
 
   useEffect(() => {
     setTemplates(getBaseTemplates(businessData));
     setSelectedId(null);
     setCopiedId(null);
+    setShowPopup(false);
   }, [businessData.businessName, businessData.category, businessData.location]);
 
   const handleRefresh = () => {
     setTemplates(getBaseTemplates(businessData));
     setSelectedId(null);
     setCopiedId(null);
+    setShowPopup(false);
   };
 
   const handleSelectTemplate = async (template: TemplateOption) => {
     setSelectedId(template.id);
+    setShowPopup(true);
     try {
       await navigator.clipboard.writeText(template.text);
       setCopiedId(template.id);
@@ -38,6 +42,8 @@ export const ReviewTemplateGenerator: React.FC<ReviewTemplateGeneratorProps> = (
       setCopiedId(null);
     }
   };
+
+  const selectedTemplate = templates.find((t) => t.id === selectedId) || null;
 
   const GoogleGIcon = () => (
     <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
@@ -122,46 +128,83 @@ export const ReviewTemplateGenerator: React.FC<ReviewTemplateGeneratorProps> = (
         })}
       </div>
 
-      {/* Single Google Review Button — always visible on screen after selecting a template */}
-      {selectedId ? (
-        <div className="sticky bottom-3 z-20 pt-2 bg-white/95 backdrop-blur-sm rounded-2xl p-2 -mx-2 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] border border-slate-100 space-y-1.5">
-          <button
-            type="button"
-            id="leave-google-review-btn"
-            onClick={onContinueToGoogle}
-            disabled={isRedirecting}
-            className="w-full flex items-center justify-center gap-2.5 px-5 py-3.5 bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-semibold text-sm sm:text-base rounded-xl shadow-sm transition-all cursor-pointer disabled:opacity-75"
+      <div className="pt-1 text-center">
+        <button
+          type="button"
+          id="skip-templates-google-btn"
+          onClick={onContinueToGoogle}
+          disabled={isRedirecting}
+          className="text-xs font-medium text-slate-500 hover:text-indigo-600 underline underline-offset-2 cursor-pointer"
+        >
+          Or skip templates and write your own review on Google
+        </button>
+      </div>
+
+      {/* Instant Popup Modal when a template is tapped */}
+      {showPopup && selectedTemplate && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Review template copied"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 animate-in fade-in duration-150"
+          onClick={() => setShowPopup(false)}
+        >
+          <div
+            className="w-full max-w-sm rounded-2xl bg-white border border-slate-200 shadow-2xl p-5 space-y-4 relative animate-in zoom-in-95 duration-150"
+            onClick={(e) => e.stopPropagation()}
           >
-            {isRedirecting ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Opening Google...</span>
-              </>
-            ) : (
-              <>
-                <GoogleGIcon />
-                <span>Continue to Google</span>
-                <ExternalLink className="w-4 h-4 text-slate-400" />
-              </>
-            )}
-          </button>
-          {copiedId && (
-            <p className="text-[11px] text-center text-emerald-700 font-medium">
-              Text copied — paste or edit it on Google as you like.
-            </p>
-          )}
-        </div>
-      ) : (
-        <div className="pt-1 text-center">
-          <button
-            type="button"
-            id="skip-templates-google-btn"
-            onClick={onContinueToGoogle}
-            disabled={isRedirecting}
-            className="text-xs font-medium text-slate-500 hover:text-indigo-600 underline underline-offset-2 cursor-pointer"
-          >
-            Or skip templates and write your own review on Google
-          </button>
+            <button
+              type="button"
+              aria-label="Close popup"
+              onClick={() => setShowPopup(false)}
+              className="absolute top-3 right-3 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <div className="space-y-1.5 pr-6">
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                <Check className="w-3 h-3" />
+                {copiedId === selectedTemplate.id ? 'Copied to clipboard' : 'Template selected'}
+              </span>
+              <h4 className="text-base font-bold text-slate-900">
+                Ready to post on Google?
+              </h4>
+            </div>
+
+            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-700 leading-relaxed max-h-36 overflow-y-auto">
+              {selectedTemplate.text}
+            </div>
+
+            <div className="space-y-2">
+              <button
+                type="button"
+                id="leave-google-review-btn"
+                onClick={() => {
+                  setShowPopup(false);
+                  onContinueToGoogle();
+                }}
+                disabled={isRedirecting}
+                className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-semibold text-sm rounded-xl shadow-sm transition-all cursor-pointer disabled:opacity-75"
+              >
+                {isRedirecting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Opening Google...</span>
+                  </>
+                ) : (
+                  <>
+                    <GoogleGIcon />
+                    <span>Review on Google</span>
+                    <ExternalLink className="w-4 h-4 text-slate-400" />
+                  </>
+                )}
+              </button>
+              <p className="text-[11px] text-center text-slate-500">
+                Paste or edit it freely in your own words on Google.
+              </p>
+            </div>
+          </div>
         </div>
       )}
     </div>

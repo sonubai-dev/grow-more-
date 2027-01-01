@@ -13,7 +13,8 @@ import {
 import { db, auth } from '../lib/firebase';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { getBusinessBySlugFromSupabase } from './supabaseService';
-import { Business, FirestoreBusinessData } from '../types';
+import { Business, FirestoreBusinessData, SocialLinksConfig } from '../types';
+import { sanitizeSocialLinks } from '../lib/socialLinks';
 import { MOCK_BUSINESSES } from '../data/mockData';
 import {
   AppError,
@@ -193,6 +194,7 @@ export function mapDocToBusiness(id: string, data: any): Business {
     customSubheadline:
       data.customSubheadline || 'We care about your feedback. Please take 10 seconds to share your thoughts.',
     thresholdRatingForGoogle: data.thresholdRatingForGoogle ?? 4,
+    socialLinks: data.socialLinks ? sanitizeSocialLinks(data.socialLinks) : undefined,
     createdAt: data.createdAt ? (typeof data.createdAt.toDate === 'function' ? data.createdAt.toDate().toISOString() : String(data.createdAt)) : new Date().toISOString(),
     updatedAt: data.updatedAt ? (typeof data.updatedAt.toDate === 'function' ? data.updatedAt.toDate().toISOString() : String(data.updatedAt)) : new Date().toISOString(),
     isActive: data.isActive !== false,
@@ -235,6 +237,7 @@ export interface PublicBusinessProfile {
   customHeadline?: string;
   customSubheadline?: string;
   thresholdRatingForGoogle: number;
+  socialLinks?: SocialLinksConfig;
   googleReviewUrl?: string;
   googlePlaceId?: string;
   address?: string;
@@ -256,6 +259,7 @@ export function toPublicBusinessProfile(business: Business): PublicBusinessProfi
     customHeadline: business.customHeadline,
     customSubheadline: business.customSubheadline,
     thresholdRatingForGoogle: business.thresholdRatingForGoogle,
+    socialLinks: business.socialLinks ? sanitizeSocialLinks(business.socialLinks) : undefined,
     googleReviewUrl: business.googleReviewUrl,
     googlePlaceId: business.googlePlaceId,
     address: business.address,
@@ -603,6 +607,7 @@ export interface UpdateBusinessInput {
   customHeadline?: string;
   customSubheadline?: string;
   thresholdRatingForGoogle?: number;
+  socialLinks?: SocialLinksConfig;
   logoFile?: File | null;
   logoUrl?: string;
   plan?: 'starter' | 'growth' | 'enterprise';
@@ -676,6 +681,7 @@ export async function updateBusinessProfile(
   if (updates.customHeadline !== undefined) payload.customHeadline = sanitizeString(updates.customHeadline, 200);
   if (updates.customSubheadline !== undefined) payload.customSubheadline = sanitizeString(updates.customSubheadline, 300);
   // thresholdRatingForGoogle is retained on the DB/type for backwards compatibility only and is no longer updated.
+  if (updates.socialLinks !== undefined) payload.socialLinks = sanitizeSocialLinks(updates.socialLinks);
   if (finalLogoUrl !== undefined) payload.logoUrl = finalLogoUrl;
   if (updates.plan !== undefined) payload.plan = updates.plan;
   if (updates.status !== undefined) payload.status = updates.status;

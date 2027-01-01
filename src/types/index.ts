@@ -1,3 +1,7 @@
+import type { SocialLinksConfig, SocialPlatform } from '../lib/socialLinks';
+
+export type { SocialLinksConfig, SocialPlatform };
+
 export type UserRole = 'business' | 'admin' | 'guest';
 
 export interface User {
@@ -27,6 +31,7 @@ export interface FirestoreBusinessData {
   customHeadline?: string;
   customSubheadline?: string;
   thresholdRatingForGoogle?: number;
+  socialLinks?: SocialLinksConfig;
   createdAt: string | any;
   updatedAt?: string | any;
   isActive: boolean;
@@ -90,6 +95,15 @@ export interface ReviewClickEvent {
   businessId: string;
   ownerId?: string;
   feedbackId?: string | null;
+  createdAt: string;
+}
+
+export interface SocialClickEvent {
+  id?: string;
+  event: 'social_click';
+  businessId: string;
+  platform: SocialPlatform;
+  source?: string;
   createdAt: string;
 }
 

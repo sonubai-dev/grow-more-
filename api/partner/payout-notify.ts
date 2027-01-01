@@ -1,16 +1,10 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createClient } from '@supabase/supabase-js';
-import { applyRestrictedCors } from '../../lib/server/security.js';
+import { applyRestrictedCors, fetchWithTimeout } from '../../lib/server/security.js';
 
-const supabaseUrl =
-  process.env.VITE_SUPABASE_URL ||
-  process.env.SUPABASE_URL ||
-  'https://yrhyisgvjgvpogtawuze.supabase.co';
-const supabaseAnonKey =
-  process.env.VITE_SUPABASE_ANON_KEY ||
-  process.env.SUPABASE_ANON_KEY ||
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlyaHlpc2d2amd2cG9ndGF3dXplIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NDkzNjUsImV4cCI6MjExMDEyNTM2NX0.IzfqGOmDAkD6LjErqdaZCVrcCRBAg4ujOjGrcmt7S7g';
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+const supabaseUrl = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim();
+const supabaseAnonKey = (process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '').trim();
+const supabaseServiceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
 
 function escapeHtml(value: string): string {
   return value
@@ -108,10 +102,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const adminEmail =
     process.env.ADMIN_EMAIL?.trim() ||
-    process.env.VITE_ADMIN_EMAILS?.split(',')[0]?.trim() ||
-    'help.solita@gmail.com';
-  if (!process.env.ADMIN_EMAIL) {
-    console.warn(`[Partner Payout Notify] ADMIN_EMAIL is unset; falling back to ${adminEmail}`);
+    process.env.ADMIN_EMAILS?.split(',')[0]?.trim() ||
+    '';
+  if (!adminEmail) {
+    console.error('[Partner Payout Notify] ADMIN_EMAIL is not configured.');
+    return res.status(500).json({ error: 'Admin notification email is not configured.' });
+  }
+  if (!supabaseUrl || !supabaseAnonKey) {
+    console.error('[Partner Payout Notify] Supabase URL/Anon key missing.');
+    return res.status(500).json({ error: 'Server configuration error.' });
   }
 
   const authHeader = req.headers.authorization || '';
@@ -182,7 +181,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     });
 
     const fromEmail = process.env.RESEND_FROM_EMAIL || 'ZellonAI Alerts <onboarding@resend.dev>';
-    const resendRes = await fetch('https://api.resend.com/emails', {
+    const resendRes = await fetchWithTimeout('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${resendApiKey}`,
@@ -199,15 +198,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const resendData = await resendRes.json().catch(() => ({}));
     if (!resendRes.ok) {
       console.error(`[Partner Payout Notify] Resend error (${resendRes.status}):`, resendData);
-      return res.status(resendRes.status).json({
-        error: resendData?.message || 'Failed to send admin payout email via Resend.',
+      return res.status(502).json({
+        error: 'Failed to send admin payout notification.',
       });
     }
 
-    console.log(`[Partner Payout Notify] Admin notified at ${adminEmail} for request ${payoutRow.id}`);
+    console.log(`[Partner Payout Notify] Admin notified for request ${payoutRow.id}`);
     return res.status(200).json({ success: true, id: resendData?.id });
   } catch (err: any) {
     console.error('[Partner Payout Notify] Unexpected error:', err?.message || err);
-    return res.status(500).json({ error: err?.message || 'Internal Server Error' });
+    return res.status(500).json({ error: 'Internal Server Error' });
   }
 }

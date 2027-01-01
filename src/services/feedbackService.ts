@@ -18,6 +18,7 @@ import { isSupabaseConfigured } from '../lib/supabase';
 import {
   submitFeedbackToSupabase,
   recordGoogleClickInSupabase,
+  recordSocialClickInSupabase,
   getFeedbackByBusinessFromSupabase,
   getBusinessByIdFromSupabase,
 } from './supabaseService';
@@ -30,6 +31,8 @@ import {
   FeedbackStatus,
   FeedbackRating,
   ReviewClickEvent,
+  SocialClickEvent,
+  SocialPlatform,
   FeedbackStats,
   BusinessAggregatedStatsDoc,
   DateRangeFilter,
@@ -521,6 +524,7 @@ export async function submitFeedback(input: FeedbackSubmissionInput): Promise<Fe
         rating: validatedRating,
         comment: cleanComment,
         businessId: input.businessId,
+        feedbackId: createdItem.id,
         plan: resolvedBusiness?.plan,
         status: resolvedBusiness?.status,
       }).catch((emailErr) => {
@@ -961,4 +965,41 @@ export async function updateFeedbackItem(
     item.id === feedbackId ? { ...item, ...sanitizedPayload } : item
   );
   saveLocalFeedback(updated, businessId);
+}
+
+const LOCAL_STORAGE_SOCIAL_CLICKS_KEY = 'reviewflow_social_clicks_store';
+
+/**
+ * Lightweight, non-blocking click tracking for "Connect With Us" social & WhatsApp links.
+ * Never throws and never delays external navigation.
+ */
+export function recordSocialLinkClick(
+  businessId: string,
+  platform: SocialPlatform,
+  source = 'public_review_page'
+): void {
+  if (!businessId?.trim()) return;
+
+  const event: SocialClickEvent = {
+    id: `sc_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+    event: 'social_click',
+    businessId,
+    platform,
+    source,
+    createdAt: new Date().toISOString(),
+  };
+
+  try {
+    const raw = localStorage.getItem(LOCAL_STORAGE_SOCIAL_CLICKS_KEY);
+    const existing: SocialClickEvent[] = raw ? JSON.parse(raw) : [];
+    const next = [event, ...existing].slice(0, 200);
+    localStorage.setItem(LOCAL_STORAGE_SOCIAL_CLICKS_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore storage quota or privacy-mode errors
+  }
+
+  // Fire-and-forget Supabase insert (uses keepalive-safe async call; never awaited by UI)
+  if (isSupabaseConfigured) {
+    void recordSocialClickInSupabase(businessId, platform, source);
+  }
 }

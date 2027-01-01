@@ -151,10 +151,18 @@ export async function initiateRazorpayPayment(params: InitiatePaymentParams): Pr
 
     // 3. Fallback: Use Vercel Serverless Function (/api/razorpay/create-subscription or create-order)
     if (!paymentData) {
+      const authHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (isSupabaseConfigured) {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.access_token) {
+          authHeaders.Authorization = `Bearer ${session.access_token}`;
+        }
+      }
+
       try {
         const subRes = await fetch('/api/razorpay/create-subscription', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: authHeaders,
           body: JSON.stringify({
             plan: params.planId,
             businessId: params.businessId || 'default_biz',
@@ -174,7 +182,7 @@ export async function initiateRazorpayPayment(params: InitiatePaymentParams): Pr
       if (!paymentData) {
         const orderRes = await fetch('/api/razorpay/create-order', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: authHeaders,
           body: JSON.stringify({
             plan: params.planId,
             amount: planAmount,
@@ -195,7 +203,7 @@ export async function initiateRazorpayPayment(params: InitiatePaymentParams): Pr
     const razorpayKey =
       paymentData.keyId ||
       (import.meta as any).env?.VITE_RAZORPAY_KEY_ID ||
-      'rzp_live_TzmKhRURxgHz6t';
+      '';
 
     if (!razorpayKey) {
       throw new Error('Payment gateway configuration is temporarily unavailable.');
@@ -261,16 +269,26 @@ export async function initiateRazorpayPayment(params: InitiatePaymentParams): Pr
                   razorpay_subscription_id: paymentResponse.razorpay_subscription_id || paymentData.id,
                   razorpay_payment_id: paymentResponse.razorpay_payment_id,
                   razorpay_signature: paymentResponse.razorpay_signature,
+                  businessId: params.businessId,
                 }
               : {
                   razorpay_order_id: paymentResponse.razorpay_order_id,
                   razorpay_payment_id: paymentResponse.razorpay_payment_id,
                   razorpay_signature: paymentResponse.razorpay_signature,
+                  businessId: params.businessId,
                 };
+
+            const verifyHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
+            if (isSupabaseConfigured) {
+              const { data: { session } } = await supabase.auth.getSession();
+              if (session?.access_token) {
+                verifyHeaders.Authorization = `Bearer ${session.access_token}`;
+              }
+            }
 
             const verifyRes = await fetch(verifyEndpoint, {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers: verifyHeaders,
               body: JSON.stringify(verifyPayload),
             });
             const parsedVerify = await safeParseJson<{ success?: boolean; error?: string }>(verifyRes);
